@@ -25,7 +25,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 // Versiunea aplicației (schimbă în "v14", "v15" etc. când urci update-uri noi pentru prieteni)
-const APP_VERSION = "v13";
+const APP_VERSION = "v14";
 
 // 1. CHEIA TA WEB3FORMS
 const WEB3FORMS_ACCESS_KEY = "47759895-a288-43e1-966b-6fc18db97d7d";
