@@ -65,7 +65,7 @@
     }
   ];
 
-  // Stare strict în memorie (nu declanșează sync inutil în Firebase)
+  // Stare strict în memorie (nu scrie în localStorage)
   let selectedRadarIdx = 0;
   let selectedBadgeId = null;
   let lastOdometerVisitId = "";
@@ -110,7 +110,7 @@
   }
 
   // --------------------------------------------------------------------------
-  // 1. STILURI PRO FLAGSHIP (COMPATIBILE CU STEALTH OLED 4.0)
+  // 1. STILURI PRO FLAGSHIP
   // --------------------------------------------------------------------------
   function injectProStyles() {
     if (document.getElementById("tpro-styles")) return;
@@ -223,13 +223,6 @@
         transform: scale(1.06);
         display: block;
       }
-      .tpro-splash-fallback {
-        font-family: "Barlow Condensed", sans-serif;
-        font-size: 32px;
-        font-weight: 800;
-        color: var(--tp-accent-bright);
-        letter-spacing: 0.06em;
-      }
       .tpro-splash-scan {
         position: absolute;
         left: 0;
@@ -247,9 +240,7 @@
         color: #F5F5F7;
         line-height: 1;
       }
-      .tpro-splash-title span {
-        color: var(--tp-accent);
-      }
+      .tpro-splash-title span { color: var(--tp-accent); }
       .tpro-splash-sub {
         font-size: 10px;
         font-weight: 700;
@@ -309,9 +300,7 @@
         backdrop-filter: blur(16px);
         -webkit-backdrop-filter: blur(16px);
       }
-      @media (min-width: 640px) {
-        .tpro-command-card { padding: 24px; }
-      }
+      @media (min-width: 640px) { .tpro-command-card { padding: 24px; } }
       .tpro-command-grid {
         display: grid;
         grid-template-columns: 1fr;
@@ -319,10 +308,7 @@
         align-items: center;
       }
       @media (min-width: 860px) {
-        .tpro-command-grid {
-          grid-template-columns: 1.05fr 1fr;
-          gap: 26px;
-        }
+        .tpro-command-grid { grid-template-columns: 1.05fr 1fr; gap: 26px; }
       }
       .tpro-kicker {
         display: inline-flex;
@@ -444,10 +430,7 @@
         display: block;
         overflow: visible;
       }
-      .tpro-radar-vertex {
-        cursor: pointer;
-        touch-action: manipulation;
-      }
+      .tpro-radar-vertex { cursor: pointer; touch-action: manipulation; }
       .tpro-radar-readout {
         width: 100%;
         display: flex;
@@ -500,19 +483,14 @@
         flex-direction: column;
         gap: 16px;
       }
-      @media (min-width: 640px) {
-        .tpro-section-card { padding: 24px; }
-      }
+      @media (min-width: 640px) { .tpro-section-card { padding: 24px; } }
       .tpro-badges-grid {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 10px;
       }
       @media (min-width: 640px) {
-        .tpro-badges-grid {
-          grid-template-columns: repeat(5, minmax(0, 1fr));
-          gap: 12px;
-        }
+        .tpro-badges-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
       }
       .tpro-badge-tile {
         position: relative;
@@ -529,13 +507,9 @@
         transition: border-color 180ms ease, transform 150ms ease, background-color 180ms ease;
         -webkit-tap-highlight-color: transparent;
       }
-      .tpro-badge-tile:hover {
-        transform: translateY(-2px);
-        border-color: rgba(var(--tp-accent-rgb), 0.4);
-      }
+      .tpro-badge-tile:hover { transform: translateY(-2px); border-color: rgba(var(--tp-accent-rgb), 0.4); }
       .tpro-badge-tile.is-unlocked {
-        background:
-          radial-gradient(circle at 50% 24%, rgba(var(--tp-accent-rgb), 0.12) 0%, rgba(13, 13, 18, 0.92) 72%);
+        background: radial-gradient(circle at 50% 24%, rgba(var(--tp-accent-rgb), 0.12) 0%, rgba(13, 13, 18, 0.92) 72%);
         border-color: rgba(255, 255, 255, 0.12);
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
       }
@@ -543,20 +517,9 @@
         border-color: var(--tp-accent) !important;
         box-shadow: 0 0 0 1px var(--tp-accent), 0 10px 24px -12px rgba(var(--tp-accent-rgb), 0.65);
       }
-      .tpro-badge-tile.is-locked {
-        opacity: 0.66;
-      }
-      .tpro-medal-svg {
-        width: 48px;
-        height: 48px;
-        display: block;
-      }
-      .tpro-badge-name {
-        font-size: 11.5px;
-        font-weight: 800;
-        color: #F5F5F7;
-        line-height: 1.2;
-      }
+      .tpro-badge-tile.is-locked { opacity: 0.66; }
+      .tpro-medal-svg { width: 48px; height: 48px; display: block; }
+      .tpro-badge-name { font-size: 11.5px; font-weight: 800; color: #F5F5F7; line-height: 1.2; }
       .tpro-badge-bar {
         width: 100%;
         height: 4px;
@@ -589,10 +552,7 @@
         gap: 9px;
       }
       @media (min-width: 640px) {
-        .tpro-themes-grid {
-          grid-template-columns: repeat(5, minmax(0, 1fr));
-          gap: 10px;
-        }
+        .tpro-themes-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
       }
       .tpro-theme-btn {
         background: rgba(11, 11, 15, 0.82);
@@ -651,7 +611,7 @@
     splash.setAttribute("aria-hidden", "true");
     splash.innerHTML = `
       <div class="tpro-splash-logo">
-        <img src="./icons/icon-192x192.png" alt="TitanLift" onerror="this.remove();this.parentNode.insertAdjacentHTML('afterbegin','<span class=tpro-splash-fallback>TL</span>')" />
+        <img src="./icons/icon-192x192.png" alt="TitanLift" onerror="this.style.display='none'" />
         <div class="tpro-splash-scan"></div>
       </div>
       <div class="tpro-splash-title">TITAN<span>LIFT</span></div>
