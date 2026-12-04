@@ -1,4 +1,4 @@
-const CACHE_NAME = "titanlift-v14";
+const CACHE_NAME = "titanlift-v18";
 const ASSETS = [
   "./",
   "./index.html",
@@ -10,6 +10,8 @@ const ASSETS = [
   "./hypertrophy-coach.js",
   "./workout-pro.js",
   "./weight-tracker.js",
+  "./titan-pro.js",
+  "./titan-3d.js",
   "./icons/icon-192x192.png",
   "./icons/icon-512x512.png"
 ];
@@ -34,10 +36,8 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
 
-  // Nu interceptăm Firebase / Web3Forms / CDN-uri externe
   if (url.origin !== self.location.origin) return;
 
-  // Network-first pentru fișierele locale (primești update-urile rapid, dar merge și offline)
   event.respondWith(
     fetch(event.request)
       .then((response) => {

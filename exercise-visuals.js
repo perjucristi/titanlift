@@ -1,348 +1,214 @@
 // ============================================================================
-// TITANLIFT — BIOMECHANICAL ANIMATED EXERCISE VISUALS (46 EXERCIȚII + HIBRID)
+// TITANLIFT — EXERCISE VISUALS 2.0 (ANATOMICAL STUDIO + STRIAȚII + HIBRID)
 // ============================================================================
 (() => {
   // --------------------------------------------------------------------------
-  // 1. SUPORT HIBRID (opțional): dacă pui un GIF/PNG real în ./exercises/,
-  // trece-l aici și va avea prioritate automată (fără filtru invert)
+  // 1. MOD HIBRID: POZE / GIF-URI 3D REALE DIN FOLDERUL ./exercises/
+  // Oricând adaugi o imagine/GIF realist în ./exercises/, trece numele aici:
   // --------------------------------------------------------------------------
   const CUSTOM_EXERCISE_MEDIA = {
-    // Exemplu: "back-pullups": "pullups.gif"
+    // Exemplu: "back-pullups": "pullups.gif",
+    // Exemplu: "chest-barbell-bench": "bench-press.webp",
   };
 
+  // Modul global de afișare în Biblioteca de Exerciții ("scene" | "anatomy")
+  let libraryVisualMode = "scene";
+
   // --------------------------------------------------------------------------
-  // 2. MAPAREA CELOR 46 DE EXERCIȚII → SCENĂ BIOMECANICĂ + MUȘCHI ROȘII
+  // 2. MAPAREA CELOR 46 DE EXERCIȚII → SCENĂ STUDIO + ANATOMIE GRANULARĂ
   // --------------------------------------------------------------------------
   const EXERCISE_SCENE_MAP = {
     // PIEPT (9)
     "chest-incline-machine": {
-      scene: "incline_press",
-      mode: "machine",
-      muscle: "chest_upper",
-      label: "Piept Superior",
+      scene: "incline_press", mode: "machine", muscle: "chest_upper", label: "Piept Superior", dir: "up",
       anatomy: { primary: ["chest_upper"], secondary: ["chest_mid", "delt_front", "triceps"] }
     },
     "chest-machine-press": {
-      scene: "chest_press_machine",
-      mode: "machine",
-      muscle: "chest_mid",
-      label: "Piept Mediu",
+      scene: "chest_press_machine", mode: "machine", muscle: "chest_mid", label: "Piept Mediu", dir: "forward",
       anatomy: { primary: ["chest_mid", "chest_upper", "chest_lower"], secondary: ["delt_front", "triceps"] }
     },
     "chest-high-cable-fly": {
-      scene: "cable_fly",
-      mode: "high",
-      muscle: "chest_lower",
-      label: "Piept Inferior",
+      scene: "cable_fly", mode: "high", muscle: "chest_lower", label: "Piept Inferior", dir: "inward",
       anatomy: { primary: ["chest_lower", "chest_mid"], secondary: ["delt_front"] }
     },
     "chest-barbell-bench": {
-      scene: "bench_press",
-      mode: "barbell",
-      muscle: "chest",
-      label: "Piept Mediu",
+      scene: "bench_press", mode: "barbell", muscle: "chest", label: "Piept Mediu", dir: "up",
       anatomy: { primary: ["chest_mid", "chest_upper", "chest_lower"], secondary: ["triceps", "delt_front"] }
     },
     "chest-incline-db": {
-      scene: "incline_press",
-      mode: "db",
-      muscle: "chest_upper",
-      label: "Piept Superior",
+      scene: "incline_press", mode: "db", muscle: "chest_upper", label: "Piept Superior", dir: "up",
       anatomy: { primary: ["chest_upper"], secondary: ["chest_mid", "delt_front", "triceps"] }
     },
     "chest-dips": {
-      scene: "dips",
-      mode: "chest",
-      muscle: "chest_lower",
-      label: "Piept Inferior",
+      scene: "dips", mode: "chest", muscle: "chest_lower", label: "Piept Inferior", dir: "up",
       anatomy: { primary: ["chest_lower", "chest_mid"], secondary: ["triceps", "delt_front"] }
     },
     "chest-cable-fly": {
-      scene: "cable_fly",
-      mode: "mid",
-      muscle: "chest_mid",
-      label: "Piept Intern",
+      scene: "cable_fly", mode: "mid", muscle: "chest_mid", label: "Piept Intern", dir: "inward",
       anatomy: { primary: ["chest_mid", "chest_lower"], secondary: ["delt_front"] }
     },
     "chest-pushups": {
-      scene: "pushups",
-      mode: "floor",
-      muscle: "chest",
-      label: "Piept & Core",
+      scene: "pushups", mode: "floor", muscle: "chest", label: "Piept & Core", dir: "up",
       anatomy: { primary: ["chest_mid", "chest_lower"], secondary: ["triceps", "delt_front", "abs"] }
     },
     "chest-pec-deck": {
-      scene: "cable_fly",
-      mode: "pecdeck",
-      muscle: "chest_mid",
-      label: "Piept Mediu",
+      scene: "cable_fly", mode: "pecdeck", muscle: "chest_mid", label: "Piept Mediu", dir: "inward",
       anatomy: { primary: ["chest_mid", "chest_upper", "chest_lower"], secondary: ["delt_front"] }
     },
 
     // SPATE (10)
     "back-assisted-pullups": {
-      scene: "pullup",
-      mode: "assisted",
-      muscle: "lats",
-      label: "Marele Dorsal",
+      scene: "pullup", mode: "assisted", muscle: "lats", label: "Marele Dorsal", dir: "up",
       anatomy: { primary: ["lats"], secondary: ["traps_mid", "biceps", "forearms_front", "forearms_back"] }
     },
     "back-deadlift": {
-      scene: "deadlift",
-      mode: "conventional",
-      muscle: "lower_back",
-      label: "Lanț Posterior",
+      scene: "deadlift", mode: "conventional", muscle: "lower_back", label: "Lanț Posterior", dir: "up",
       anatomy: { primary: ["lower_back", "glutes", "hamstrings"], secondary: ["traps_upper", "lats", "quads"] }
     },
     "back-straight-arm-pulldown": {
-      scene: "straight_arm_pulldown",
-      mode: "cable",
-      muscle: "lats",
-      label: "Dorsal Inferior",
+      scene: "straight_arm_pulldown", mode: "cable", muscle: "lats", label: "Dorsal Inferior", dir: "down",
       anatomy: { primary: ["lats"], secondary: ["triceps", "abs"] }
     },
     "back-chest-supported-row": {
-      scene: "bent_over_row",
-      mode: "supported",
-      muscle: "mid_back",
-      label: "Spate Mediu",
+      scene: "bent_over_row", mode: "supported", muscle: "mid_back", label: "Spate Mediu", dir: "up",
       anatomy: { primary: ["traps_mid", "lats"], secondary: ["delt_rear", "biceps"] }
     },
     "back-pullups": {
-      scene: "pullup",
-      mode: "free",
-      muscle: "lats",
-      label: "Marele Dorsal",
+      scene: "pullup", mode: "free", muscle: "lats", label: "Marele Dorsal", dir: "up",
       anatomy: { primary: ["lats"], secondary: ["traps_mid", "delt_rear", "biceps", "forearms_front", "forearms_back"] }
     },
     "back-barbell-row": {
-      scene: "bent_over_row",
-      mode: "barbell",
-      muscle: "lats",
-      label: "Spate & Dorsal",
+      scene: "bent_over_row", mode: "barbell", muscle: "lats", label: "Spate & Dorsal", dir: "up",
       anatomy: { primary: ["lats", "traps_mid"], secondary: ["traps_upper", "lower_back", "biceps"] }
     },
     "back-lat-pulldown": {
-      scene: "lat_pulldown",
-      mode: "cable",
-      muscle: "lats",
-      label: "Marele Dorsal",
+      scene: "lat_pulldown", mode: "cable", muscle: "lats", label: "Marele Dorsal", dir: "down",
       anatomy: { primary: ["lats"], secondary: ["traps_mid", "biceps", "forearms_front"] }
     },
     "back-db-row": {
-      scene: "bent_over_row",
-      mode: "db",
-      muscle: "lats",
-      label: "Dorsal Unilateral",
+      scene: "bent_over_row", mode: "db", muscle: "lats", label: "Dorsal Unilateral", dir: "up",
       anatomy: { primary: ["lats", "traps_mid"], secondary: ["delt_rear", "biceps"] }
     },
     "back-seated-cable-row": {
-      scene: "seated_cable_row",
-      mode: "cable",
-      muscle: "mid_back",
-      label: "Spate Mediu",
+      scene: "seated_cable_row", mode: "cable", muscle: "mid_back", label: "Spate Mediu", dir: "back",
       anatomy: { primary: ["traps_mid", "lats"], secondary: ["delt_rear", "biceps"] }
     },
     "back-hyperextensions": {
-      scene: "hyperextension",
-      mode: "bench",
-      muscle: "lower_back",
-      label: "Lombari",
+      scene: "hyperextension", mode: "bench", muscle: "lower_back", label: "Lombari", dir: "up",
       anatomy: { primary: ["lower_back"], secondary: ["glutes", "hamstrings"] }
     },
 
     // PICIOARE (9)
     "legs-hack-squat": {
-      scene: "hack_squat",
-      mode: "machine",
-      muscle: "quads",
-      label: "Cvadriceps",
+      scene: "hack_squat", mode: "machine", muscle: "quads", label: "Cvadriceps", dir: "up",
       anatomy: { primary: ["quads"], secondary: ["glutes", "calves"] }
     },
     "legs-seated-curls": {
-      scene: "seated_leg_curl",
-      mode: "machine",
-      muscle: "hamstrings",
-      label: "Biceps Femural",
+      scene: "seated_leg_curl", mode: "machine", muscle: "hamstrings", label: "Biceps Femural", dir: "down",
       anatomy: { primary: ["hamstrings"], secondary: ["calves"] }
     },
     "legs-adductor-machine": {
-      scene: "adductor_machine",
-      mode: "machine",
-      muscle: "adductors",
-      label: "Aductori Coapsă",
+      scene: "adductor_machine", mode: "machine", muscle: "adductors", label: "Aductori Coapsă", dir: "inward",
       anatomy: { primary: ["adductors"], secondary: ["glutes"] }
     },
     "legs-barbell-squat": {
-      scene: "squat",
-      mode: "barbell",
-      muscle: "quads",
-      label: "Cvadriceps & Fesieri",
+      scene: "squat", mode: "barbell", muscle: "quads", label: "Cvadriceps & Fesieri", dir: "up",
       anatomy: { primary: ["quads", "glutes"], secondary: ["hamstrings", "lower_back", "abs"] }
     },
     "legs-leg-press": {
-      scene: "leg_press",
-      mode: "machine",
-      muscle: "quads",
-      label: "Cvadriceps & Fesieri",
+      scene: "leg_press", mode: "machine", muscle: "quads", label: "Cvadriceps & Fesieri", dir: "up",
       anatomy: { primary: ["quads", "glutes"], secondary: ["hamstrings", "adductors"] }
     },
     "legs-rdl": {
-      scene: "deadlift",
-      mode: "rdl",
-      muscle: "hamstrings",
-      label: "Femurali & Fesieri",
+      scene: "deadlift", mode: "rdl", muscle: "hamstrings", label: "Femurali & Fesieri", dir: "up",
       anatomy: { primary: ["hamstrings", "glutes"], secondary: ["lower_back", "traps_upper"] }
     },
     "legs-extensions": {
-      scene: "leg_extension",
-      mode: "machine",
-      muscle: "quads",
-      label: "Cvadriceps",
+      scene: "leg_extension", mode: "machine", muscle: "quads", label: "Cvadriceps", dir: "up",
       anatomy: { primary: ["quads"], secondary: [] }
     },
     "legs-lying-curls": {
-      scene: "lying_leg_curl",
-      mode: "machine",
-      muscle: "hamstrings",
-      label: "Biceps Femural",
+      scene: "lying_leg_curl", mode: "machine", muscle: "hamstrings", label: "Biceps Femural", dir: "up",
       anatomy: { primary: ["hamstrings"], secondary: ["calves"] }
     },
     "legs-calf-raises": {
-      scene: "calf_raise",
-      mode: "machine",
-      muscle: "calves",
-      label: "Gambe",
+      scene: "calf_raise", mode: "machine", muscle: "calves", label: "Gambe", dir: "up",
       anatomy: { primary: ["calves", "calves_front"], secondary: [] }
     },
 
     // UMERI (8)
     "shoulders-cable-lateral-raise": {
-      scene: "lateral_raise",
-      mode: "cable",
-      muscle: "delt_side",
-      label: "Deltoid Lateral",
+      scene: "lateral_raise", mode: "cable", muscle: "delt_side", label: "Deltoid Lateral", dir: "up",
       anatomy: { primary: ["delt_side", "delt_side_back"], secondary: ["traps_upper"] }
     },
     "shoulders-machine-press": {
-      scene: "overhead_press",
-      mode: "machine",
-      muscle: "delt_front",
-      label: "Deltoizi",
+      scene: "overhead_press", mode: "machine", muscle: "delt_front", label: "Deltoizi", dir: "up",
       anatomy: { primary: ["delt_front", "delt_side"], secondary: ["triceps", "chest_upper"] }
     },
     "shoulders-ohp": {
-      scene: "overhead_press",
-      mode: "barbell",
-      muscle: "delt_front",
-      label: "Deltoid Anterior",
+      scene: "overhead_press", mode: "barbell", muscle: "delt_front", label: "Deltoid Anterior", dir: "up",
       anatomy: { primary: ["delt_front", "delt_side"], secondary: ["triceps", "chest_upper"] }
     },
     "shoulders-seated-db": {
-      scene: "overhead_press",
-      mode: "db",
-      muscle: "delt_front",
-      label: "Deltoid Anterior",
+      scene: "overhead_press", mode: "db", muscle: "delt_front", label: "Deltoid Anterior", dir: "up",
       anatomy: { primary: ["delt_front", "delt_side"], secondary: ["triceps"] }
     },
     "shoulders-lateral-raise": {
-      scene: "lateral_raise",
-      mode: "db",
-      muscle: "delt_side",
-      label: "Deltoid Lateral",
+      scene: "lateral_raise", mode: "db", muscle: "delt_side", label: "Deltoid Lateral", dir: "up",
       anatomy: { primary: ["delt_side", "delt_side_back"], secondary: ["traps_upper"] }
     },
     "shoulders-front-raise": {
-      scene: "front_raise",
-      mode: "db",
-      muscle: "delt_front",
-      label: "Deltoid Anterior",
+      scene: "front_raise", mode: "db", muscle: "delt_front", label: "Deltoid Anterior", dir: "up",
       anatomy: { primary: ["delt_front"], secondary: ["chest_upper"] }
     },
     "shoulders-rear-delt": {
-      scene: "rear_delt_fly",
-      mode: "machine",
-      muscle: "delt_rear",
-      label: "Deltoid Posterior",
+      scene: "rear_delt_fly", mode: "machine", muscle: "delt_rear", label: "Deltoid Posterior", dir: "back",
       anatomy: { primary: ["delt_rear"], secondary: ["traps_mid", "delt_side_back"] }
     },
     "shoulders-face-pulls": {
-      scene: "face_pull",
-      mode: "cable",
-      muscle: "delt_rear",
-      label: "Deltoid Posterior",
+      scene: "face_pull", mode: "cable", muscle: "delt_rear", label: "Deltoid Posterior", dir: "back",
       anatomy: { primary: ["delt_rear", "traps_mid"], secondary: ["traps_upper", "biceps"] }
     },
 
     // BRAȚE (10)
     "arms-overhead-cable-ext": {
-      scene: "overhead_tricep_ext",
-      mode: "cable",
-      muscle: "triceps",
-      label: "Triceps Cap Lung",
+      scene: "overhead_tricep_ext", mode: "cable", muscle: "triceps", label: "Triceps Cap Lung", dir: "up",
       anatomy: { primary: ["triceps"], secondary: ["forearms_back"] }
     },
     "arms-tricep-dips": {
-      scene: "dips",
-      mode: "triceps",
-      muscle: "triceps",
-      label: "Triceps",
+      scene: "dips", mode: "triceps", muscle: "triceps", label: "Triceps", dir: "up",
       anatomy: { primary: ["triceps"], secondary: ["chest_lower", "delt_front"] }
     },
     "arms-machine-preacher-curl": {
-      scene: "preacher_curl",
-      mode: "machine",
-      muscle: "biceps",
-      label: "Biceps",
+      scene: "preacher_curl", mode: "machine", muscle: "biceps", label: "Biceps", dir: "up",
       anatomy: { primary: ["biceps"], secondary: ["forearms_front"] }
     },
     "arms-seated-machine-curl": {
-      scene: "preacher_curl",
-      mode: "machine",
-      muscle: "biceps",
-      label: "Biceps",
+      scene: "preacher_curl", mode: "machine", muscle: "biceps", label: "Biceps", dir: "up",
       anatomy: { primary: ["biceps"], secondary: ["forearms_front"] }
     },
     "arms-ez-curl": {
-      scene: "bicep_curl",
-      mode: "bar",
-      muscle: "biceps",
-      label: "Biceps Brahial",
+      scene: "bicep_curl", mode: "bar", muscle: "biceps", label: "Biceps Brahial", dir: "up",
       anatomy: { primary: ["biceps"], secondary: ["forearms_front"] }
     },
     "arms-hammer-curl": {
-      scene: "bicep_curl",
-      mode: "hammer",
-      muscle: "biceps_forearm",
-      label: "Biceps & Antebraț",
+      scene: "bicep_curl", mode: "hammer", muscle: "biceps_forearm", label: "Biceps & Antebraț", dir: "up",
       anatomy: { primary: ["biceps", "forearms_front", "forearms_back"], secondary: [] }
     },
     "arms-tricep-pushdown": {
-      scene: "tricep_pushdown",
-      mode: "cable",
-      muscle: "triceps",
-      label: "Triceps",
+      scene: "tricep_pushdown", mode: "cable", muscle: "triceps", label: "Triceps", dir: "down",
       anatomy: { primary: ["triceps"], secondary: ["forearms_back"] }
     },
     "arms-close-grip": {
-      scene: "bench_press",
-      mode: "close_grip",
-      muscle: "triceps",
-      label: "Triceps & Piept",
+      scene: "bench_press", mode: "close_grip", muscle: "triceps", label: "Triceps & Piept", dir: "up",
       anatomy: { primary: ["triceps"], secondary: ["chest_mid", "delt_front"] }
     },
     "arms-preacher-curl": {
-      scene: "preacher_curl",
-      mode: "ez",
-      muscle: "biceps",
-      label: "Biceps",
+      scene: "preacher_curl", mode: "ez", muscle: "biceps", label: "Biceps", dir: "up",
       anatomy: { primary: ["biceps"], secondary: ["forearms_front"] }
     },
     "arms-skullcrushers": {
-      scene: "skullcrusher",
-      mode: "ez",
-      muscle: "triceps",
-      label: "Triceps",
+      scene: "skullcrusher", mode: "ez", muscle: "triceps", label: "Triceps", dir: "up",
       anatomy: { primary: ["triceps"], secondary: ["forearms_back"] }
     }
   };
@@ -361,11 +227,11 @@
     return [];
   }
 
-  function findExerciseByAlt(altText) {
-    const target = normStr(altText);
+  function findExerciseByAltOrId(text) {
+    const target = normStr(text);
     if (!target) return null;
     const cat = getCatalog();
-    return cat.find((e) => normStr(e.name) === target) || cat.find((e) => normStr(e.id) === target) || null;
+    return cat.find((e) => normStr(e.id) === target) || cat.find((e) => normStr(e.name) === target) || null;
   }
 
   function getExerciseSpec(ex) {
@@ -416,66 +282,86 @@
   }
 
   // --------------------------------------------------------------------------
-  // 3. RESURSE SVG PARTAJATE (CORP UMAN SCULPTAT + ROȘU ANATOMIC + OȚEL APARAT)
+  // 3. DEFINIȚII SVG STUDIO (STRIAȚII MUSCULARE, UMBRĂ PODEA, ILUMINARE 3D)
   // --------------------------------------------------------------------------
   function ensureSharedSvgDefs() {
-    if (document.getElementById("tev-shared-defs")) return;
+    if (document.getElementById("tev-shared-defs-v2")) return;
+    const old = document.getElementById("tev-shared-defs");
+    if (old) old.remove();
+
     const ns = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(ns, "svg");
-    svg.id = "tev-shared-defs";
+    svg.id = "tev-shared-defs-v2";
     svg.setAttribute("aria-hidden", "true");
     svg.style.cssText = "position:fixed;width:0;height:0;opacity:0;pointer-events:none;";
     svg.innerHTML = `
       <defs>
-        <!-- Corp uman sculptural argintiu-gri -->
-        <linearGradient id="tev-skin" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#B8C2D1" />
-          <stop offset="52%" stop-color="#8793A6" />
-          <stop offset="100%" stop-color="#586375" />
+        <!-- Con subtil de lumină de studio de sus -->
+        <radialGradient id="tev-studio-spot" cx="50%" cy="18%" r="68%">
+          <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.075" />
+          <stop offset="55%" stop-color="#FF3B30" stop-opacity="0.035" />
+          <stop offset="100%" stop-color="#0A0B0F" stop-opacity="0" />
+        </radialGradient>
+
+        <!-- Umbră realistă la baza aparatului / sportivului -->
+        <radialGradient id="tev-floor-shadow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#000000" stop-opacity="0.68" />
+          <stop offset="65%" stop-color="#000000" stop-opacity="0.28" />
+          <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+        </radialGradient>
+
+        <!-- Corp uman sculptural argintiu-titan cu iluminare 3D -->
+        <linearGradient id="tev-skin" x1="12%" y1="0%" x2="88%" y2="100%">
+          <stop offset="0%" stop-color="#D4DCE8" />
+          <stop offset="44%" stop-color="#96A3B8" />
+          <stop offset="82%" stop-color="#5E6A7F" />
+          <stop offset="100%" stop-color="#404A5C" />
         </linearGradient>
 
-        <!-- Umbră corporală mai adâncă (membre din spate) -->
         <linearGradient id="tev-skin-back" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#8A95A8" />
-          <stop offset="100%" stop-color="#4A5464" />
+          <stop offset="0%" stop-color="#929EB3" />
+          <stop offset="60%" stop-color="#586478" />
+          <stop offset="100%" stop-color="#374050" />
         </linearGradient>
 
-        <!-- Mușchi țintit PRINCIPAL: roșu anatomic aprins (stil Hevy) -->
-        <linearGradient id="tev-red-main" x1="15%" y1="0%" x2="85%" y2="100%">
-          <stop offset="0%" stop-color="#FF5252" />
-          <stop offset="48%" stop-color="#EA1D2C" />
-          <stop offset="100%" stop-color="#9E0B16" />
-        </linearGradient>
+        <!-- Mușchi țintit PRINCIPAL: roșu anatomic CU STRIAȚII DE FIBRE MUSCULARE -->
+        <pattern id="tev-red-striated" width="4.6" height="4.6" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
+          <rect width="4.6" height="4.6" fill="#E31E2D" />
+          <line x1="0" y1="0" x2="0" y2="4.6" stroke="#8F0B17" stroke-width="1.35" />
+          <line x1="2.3" y1="0" x2="2.3" y2="4.6" stroke="#FF7466" stroke-width="0.85" opacity="0.78" />
+        </pattern>
 
-        <!-- Mușchi SECUNDAR (sinergist): roșu-coral discret -->
-        <linearGradient id="tev-red-sec" x1="15%" y1="0%" x2="85%" y2="100%">
-          <stop offset="0%" stop-color="#FF856D" stop-opacity="0.86" />
-          <stop offset="100%" stop-color="#C83728" stop-opacity="0.78" />
-        </linearGradient>
+        <!-- Mușchi SECUNDAR (sinergist): coral anatomic discret striat -->
+        <pattern id="tev-red-sec-striated" width="4.8" height="4.8" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
+          <rect width="4.8" height="4.8" fill="#C94636" fill-opacity="0.78" />
+          <line x1="0" y1="0" x2="0" y2="4.8" stroke="#7E1F16" stroke-width="1.05" opacity="0.62" />
+        </pattern>
 
-        <!-- Oțel & cadru aparat sală -->
+        <!-- Oțel periat pentru aparate -->
         <linearGradient id="tev-steel" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stop-color="#475569" />
-          <stop offset="50%" stop-color="#64748B" />
-          <stop offset="100%" stop-color="#334155" />
+          <stop offset="0%" stop-color="#374151" />
+          <stop offset="38%" stop-color="#6B788D" />
+          <stop offset="72%" stop-color="#475569" />
+          <stop offset="100%" stop-color="#27303F" />
         </linearGradient>
 
-        <!-- Tapițerie bancă / aparat -->
+        <!-- Tapițerie mată cu reflexie fină sus -->
         <linearGradient id="tev-pad" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stop-color="#2A2F3A" />
-          <stop offset="100%" stop-color="#161920" />
+          <stop offset="0%" stop-color="#323846" />
+          <stop offset="28%" stop-color="#212530" />
+          <stop offset="100%" stop-color="#12141B" />
         </linearGradient>
 
-        <!-- Pentru harta anatomică completă (Față + Spate) -->
-        <linearGradient id="tev-body-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#4A5262" />
-          <stop offset="50%" stop-color="#323846" />
-          <stop offset="100%" stop-color="#1E222B" />
+        <!-- Siluetă & mușchi pentru Harta Anatomică Completă (Față + Spate) -->
+        <linearGradient id="tev-body-grad" x1="10%" y1="0%" x2="90%" y2="100%">
+          <stop offset="0%" stop-color="#535D70" />
+          <stop offset="50%" stop-color="#363D4C" />
+          <stop offset="100%" stop-color="#202530" />
         </linearGradient>
         <linearGradient id="tev-muscle-idle" x1="15%" y1="0%" x2="85%" y2="100%">
-          <stop offset="0%" stop-color="#768092" />
-          <stop offset="55%" stop-color="#535B6B" />
-          <stop offset="100%" stop-color="#373D49" />
+          <stop offset="0%" stop-color="#8793A8" />
+          <stop offset="52%" stop-color="#5E687B" />
+          <stop offset="100%" stop-color="#3D4452" />
         </linearGradient>
       </defs>
     `;
@@ -483,18 +369,20 @@
   }
 
   // --------------------------------------------------------------------------
-  // 4. STILURI & ANIMAȚII BIOMECANICE 60 FPS (COMPATIBILE 100% IPHONE SAFARI)
+  // 4. STILURI ANATOMICAL STUDIO 2.0 + KEYFRAMES BIOMECANICE
   // --------------------------------------------------------------------------
   function injectStyles() {
-    if (document.getElementById("tev-visual-styles")) return;
+    if (document.getElementById("tev-visual-styles-v2")) return;
+    const old = document.getElementById("tev-visual-styles");
+    if (old) old.remove();
+
     const style = document.createElement("style");
-    style.id = "tev-visual-styles";
+    style.id = "tev-visual-styles-v2";
     style.textContent = `
-      /* Elimină fundalul alb strident și inversarea de culori */
       .bg-white:has(> .tev-stage),
       .swap-alt-thumb:has(> .tev-stage) {
-        background: #121318 !important;
-        border-color: rgba(255, 255, 255, 0.08) !important;
+        background: #101116 !important;
+        border-color: rgba(255, 255, 255, 0.06) !important;
         padding: 0 !important;
         overflow: hidden !important;
       }
@@ -515,35 +403,37 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        background: radial-gradient(ellipse 72% 62% at 50% 48%, rgba(255, 45, 55, 0.085) 0%, #13141A 66%, #0D0E12 100%);
+        background:
+          radial-gradient(ellipse 70% 55% at 50% 24%, rgba(255, 255, 255, 0.045) 0%, transparent 65%),
+          radial-gradient(ellipse 68% 58% at 50% 58%, rgba(235, 35, 45, 0.09) 0%, #121319 66%, #0B0C10 100%);
         overflow: hidden;
         user-select: none;
         -webkit-tap-highlight-color: transparent;
       }
 
       .tev-card-stage {
-        height: 200px;
-        padding: 6px;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+        height: 204px;
+        padding: 10px 8px 14px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.055);
       }
 
       .tev-detail-stage {
-        height: 252px;
-        padding: 10px 10px 26px;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        height: 264px;
+        padding: 14px 12px 28px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.07);
       }
 
       .tev-picker-stage {
         height: 100%;
-        min-height: 112px;
-        padding: 4px;
-        border-radius: 11px 11px 0 0;
+        min-height: 116px;
+        padding: 5px;
+        border-radius: 12px 12px 0 0;
       }
 
       .tev-thumb-stage {
         width: 100%;
         height: 100%;
-        padding: 1px;
+        padding: 2px;
         border-radius: inherit;
       }
 
@@ -555,64 +445,71 @@
         display: block;
       }
 
-      /* Stiluri corp uman & aparate */
-      .tev-eq-frame { fill: url(#tev-steel); stroke: #1E293B; stroke-width: 1; }
-      .tev-eq-pad   { fill: url(#tev-pad); stroke: #3F4756; stroke-width: 1; }
-      .tev-eq-plate { fill: #1F242D; stroke: #94A3B8; stroke-width: 1.4; }
-      .tev-eq-bar   { stroke: #CBD5E1; stroke-width: 3.4; stroke-linecap: round; fill: none; }
-      .tev-eq-cable { stroke: #94A3B8; stroke-width: 1.6; stroke-linecap: round; fill: none; opacity: 0.85; }
-      .tev-eq-floor { stroke: rgba(255, 255, 255, 0.14); stroke-width: 1.5; stroke-linecap: round; }
+      /* Aparate & Corp Sculptat */
+      .tev-eq-frame { fill: url(#tev-steel); stroke: rgba(15, 23, 42, 0.85); stroke-width: 0.9; }
+      .tev-eq-pad   { fill: url(#tev-pad); stroke: rgba(148, 163, 184, 0.28); stroke-width: 0.9; }
+      .tev-eq-plate { fill: #1A1E28; stroke: #94A3B8; stroke-width: 1.35; }
+      .tev-eq-bar   { stroke: #E2E8F0; stroke-width: 3.1; stroke-linecap: round; fill: none; }
+      .tev-eq-cable { stroke: rgba(203, 213, 225, 0.72); stroke-width: 1.45; stroke-linecap: round; fill: none; }
+      .tev-eq-floor { stroke: rgba(255, 255, 255, 0.12); stroke-width: 1.1; stroke-linecap: round; }
       .tev-accent   { fill: #FF4D00; }
 
-      .tev-body      { fill: url(#tev-skin); stroke: #1E2430; stroke-width: 1; stroke-linejoin: round; }
-      .tev-body-back { fill: url(#tev-skin-back); stroke: #1E2430; stroke-width: 1; stroke-linejoin: round; }
-      .tev-shorts    { fill: #14161D; stroke: #3B4252; stroke-width: 1; stroke-linejoin: round; }
-      .tev-shoe      { fill: #252A36; stroke: #475569; stroke-width: 0.9; }
-      .tev-hair      { fill: #262B36; }
+      .tev-body      { fill: url(#tev-skin); stroke: rgba(12, 15, 22, 0.78); stroke-width: 0.95; stroke-linejoin: round; }
+      .tev-body-back { fill: url(#tev-skin-back); stroke: rgba(12, 15, 22, 0.78); stroke-width: 0.95; stroke-linejoin: round; }
+      .tev-shorts    { fill: #12141B; stroke: rgba(148, 163, 184, 0.28); stroke-width: 0.9; stroke-linejoin: round; }
+      .tev-shoe      { fill: #202532; stroke: rgba(148, 163, 184, 0.35); stroke-width: 0.85; }
+      .tev-hair      { fill: #1F2430; }
 
+      .tev-motion-cue {
+        fill: none;
+        stroke: rgba(255, 82, 82, 0.45);
+        stroke-width: 1.4;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-dasharray: 2.5 2.5;
+      }
+
+      /* Mușchi țintiți cu textură striată + puls fin */
       .tev-red {
-        fill: url(#tev-red-main);
-        stroke: #FF9A9E;
-        stroke-width: 0.85;
-        filter: drop-shadow(0 0 4px rgba(255, 36, 48, 0.72));
+        fill: url(#tev-red-striated);
+        stroke: #FF9C9E;
+        stroke-width: 0.9;
+        filter: drop-shadow(0 0 5px rgba(255, 36, 48, 0.72));
         animation: tevRedPulse 2.6s ease-in-out infinite;
       }
       .tev-red-sec {
-        fill: url(#tev-red-sec);
+        fill: url(#tev-red-sec-striated);
         stroke: rgba(255, 160, 140, 0.55);
-        stroke-width: 0.7;
+        stroke-width: 0.72;
       }
 
-      /* Pauză curată pentru orice animație din scenă */
-      .tev-paused * {
-        animation-play-state: paused !important;
-      }
+      .tev-paused * { animation-play-state: paused !important; }
 
-      /* Buton circular Pauză / Play (jos-dreapta ca să nu acopere PR / X) */
+      /* Butoane discrete din sticlă fumurie */
       .tev-pause-btn {
         position: absolute;
         bottom: 8px;
         right: 8px;
         z-index: 6;
-        width: 28px;
-        height: 28px;
+        width: 26px;
+        height: 26px;
         border-radius: 999px;
-        background: rgba(15, 16, 22, 0.84);
-        border: 1px solid rgba(255, 255, 255, 0.16);
-        color: #E4E4E7;
-        font-size: 10px;
+        background: rgba(12, 13, 18, 0.72);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        color: #D4D4D8;
+        font-size: 9px;
         font-weight: 800;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         cursor: pointer;
-        backdrop-filter: blur(8px);
-        transition: border-color 150ms ease, background-color 150ms ease, transform 120ms ease;
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        transition: border-color 150ms ease, color 150ms ease, transform 120ms ease;
       }
-      .tev-pause-btn:hover { border-color: #FF4D00; color: #FFF; }
+      .tev-pause-btn:hover { border-color: rgba(255, 77, 0, 0.7); color: #FFF; }
       .tev-pause-btn:active { transform: scale(0.92); }
 
-      /* Etichetă discretă jos-stânga cu zona roșie țintită */
       .tev-target-tag {
         position: absolute;
         bottom: 8px;
@@ -623,24 +520,24 @@
         gap: 5px;
         padding: 3px 8px;
         border-radius: 999px;
-        background: rgba(10, 11, 16, 0.82);
-        border: 1px solid rgba(255, 45, 55, 0.35);
-        color: #F5F5F7;
+        background: rgba(10, 11, 16, 0.74);
+        border: 1px solid rgba(255, 55, 65, 0.3);
+        color: #E4E4E7;
         font-size: 9.5px;
         font-weight: 700;
         letter-spacing: 0.02em;
-        backdrop-filter: blur(6px);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
         pointer-events: none;
       }
       .tev-target-dot {
-        width: 6px;
-        height: 6px;
+        width: 5.5px;
+        height: 5.5px;
         border-radius: 999px;
-        background: #FF2B3A;
-        box-shadow: 0 0 6px #FF2B3A;
+        background: #FF2E3B;
+        box-shadow: 0 0 6px #FF2E3B;
       }
 
-      /* Comutator Execuție <-> Harta Mușchilor în fereastra Detalii */
       .tev-mode-switch {
         position: absolute;
         top: 12px;
@@ -649,35 +546,63 @@
         display: inline-flex;
         align-items: center;
         gap: 5px;
-        padding: 5px 10px;
-        border-radius: 10px;
-        background: rgba(11, 11, 14, 0.88);
-        border: 1px solid rgba(255, 255, 255, 0.16);
+        padding: 5px 11px;
+        border-radius: 11px;
+        background: rgba(10, 11, 16, 0.8);
+        border: 1px solid rgba(255, 255, 255, 0.14);
         color: #F5F5F7;
         font-size: 11px;
         font-weight: 700;
         cursor: pointer;
-        backdrop-filter: blur(10px);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
       }
       .tev-mode-switch:hover { border-color: #FF4D00; }
 
-      /* Harta anatomică completă (în comutatorul din Detalii) */
-      .tev-figures-dual { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 100%; }
-      .tev-fig-col { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; flex: 1; }
-      .tev-svg-map { height: 100%; width: auto; max-width: 100%; overflow: visible; }
-      .tev-view-caption { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; color: #71717A; margin-top: 2px; }
-      .tev-silhouette { fill: url(#tev-body-grad); stroke: rgba(226, 232, 240, 0.34); stroke-width: 1.25; }
-      .tev-muscle { fill: url(#tev-muscle-idle); stroke: rgba(15, 17, 22, 0.65); stroke-width: 0.85; }
-      .tev-muscle.is-primary { fill: url(#tev-red-main); stroke: #FF9494; stroke-width: 1.05; filter: drop-shadow(0 0 5px rgba(255, 38, 38, 0.65)); }
-      .tev-muscle.is-secondary { fill: url(#tev-red-sec); stroke: rgba(255, 148, 120, 0.7); stroke-width: 0.9; }
-
-      /* ==================== KEYFRAMES BIOMECANICE ==================== */
-      @keyframes tevRedPulse {
-        0%, 100% { filter: drop-shadow(0 0 3px rgba(255, 36, 48, 0.45)); }
-        50%      { filter: drop-shadow(0 0 8px rgba(255, 42, 52, 0.95)); }
+      /* Comutator global în Biblioteca Exerciții */
+      .tev-lib-toggle {
+        display: inline-flex;
+        align-items: center;
+        background: rgba(20, 20, 26, 0.92);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 13px;
+        padding: 3px;
+        gap: 3px;
+      }
+      .tev-lib-toggle-btn {
+        border: none;
+        background: transparent;
+        color: #8E8E93;
+        font-size: 11.5px;
+        font-weight: 700;
+        padding: 6px 11px;
+        border-radius: 10px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background-color 150ms ease, color 150ms ease;
+      }
+      .tev-lib-toggle-btn.active {
+        background: linear-gradient(180deg, #FF5E1A 0%, #E64500 100%);
+        color: #FFFFFF;
+        box-shadow: 0 4px 12px -4px rgba(255, 77, 0, 0.55);
       }
 
-      /* 1. Pull-ups */
+      /* Harta anatomică completă Față + Spate */
+      .tev-figures-dual { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 100%; padding-bottom: 10px; }
+      .tev-fig-col { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; flex: 1; min-width: 0; }
+      .tev-svg-map { height: 100%; width: auto; max-width: 100%; overflow: visible; }
+      .tev-view-caption { font-size: 8.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.14em; color: #71717A; margin-top: 2px; }
+      .tev-silhouette { fill: url(#tev-body-grad); stroke: rgba(226, 232, 240, 0.32); stroke-width: 1.2; }
+      .tev-muscle { fill: url(#tev-muscle-idle); stroke: rgba(12, 15, 22, 0.7); stroke-width: 0.85; }
+      .tev-muscle.is-primary { fill: url(#tev-red-striated); stroke: #FF9C9E; stroke-width: 1.05; filter: drop-shadow(0 0 6px rgba(255, 38, 38, 0.72)); }
+      .tev-muscle.is-secondary { fill: url(#tev-red-sec-striated); stroke: rgba(255, 148, 120, 0.65); stroke-width: 0.85; }
+
+      /* ==================== KEYFRAMES BIOMECANICE FLUIDE ==================== */
+      @keyframes tevRedPulse {
+        0%, 100% { filter: drop-shadow(0 0 3px rgba(255, 36, 48, 0.48)); }
+        50%      { filter: drop-shadow(0 0 9px rgba(255, 42, 52, 0.96)); }
+      }
+
       @keyframes tevPullupBody  { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-25px); } }
       @keyframes tevPullupFA_L  { 0%, 100% { transform: rotate(10deg); }  50% { transform: rotate(42deg); } }
       @keyframes tevPullupFA_R  { 0%, 100% { transform: rotate(-10deg); } 50% { transform: rotate(-42deg); } }
@@ -689,7 +614,6 @@
       .a-pu-ua-l { animation: tevPullupUA_L 2.6s ease-in-out infinite; }
       .a-pu-ua-r { animation: tevPullupUA_R 2.6s ease-in-out infinite; }
 
-      /* 2. Lat Pulldown */
       @keyframes tevLatBar   { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(34px); } }
       @keyframes tevLatStack { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-14px); } }
       @keyframes tevLatUA_L  { 0%, 100% { transform: rotate(-145deg); } 50% { transform: rotate(-55deg); } }
@@ -703,7 +627,6 @@
       .a-lat-fa-l  { animation: tevLatFA_L  2.6s ease-in-out infinite; }
       .a-lat-fa-r  { animation: tevLatFA_R  2.6s ease-in-out infinite; }
 
-      /* 3. Seated Cable Row */
       @keyframes tevRowUA { 0%, 100% { transform: rotate(-18deg); } 50% { transform: rotate(42deg); } }
       @keyframes tevRowFA { 0%, 100% { transform: rotate(12deg); }  50% { transform: rotate(-72deg); } }
       @keyframes tevRowStack { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-16px); } }
@@ -711,13 +634,11 @@
       .a-row-fa    { animation: tevRowFA 2.5s ease-in-out infinite; }
       .a-row-stack { animation: tevRowStack 2.5s ease-in-out infinite; }
 
-      /* 4. Bent-Over / DB / Supported Row */
       @keyframes tevBorUA { 0%, 100% { transform: rotate(4deg); }   50% { transform: rotate(56deg); } }
       @keyframes tevBorFA { 0%, 100% { transform: rotate(-4deg); }  50% { transform: rotate(-88deg); } }
       .a-bor-ua { animation: tevBorUA 2.4s ease-in-out infinite; }
       .a-bor-fa { animation: tevBorFA 2.4s ease-in-out infinite; }
 
-      /* 5. Bench Press */
       @keyframes tevBenchUA { 0%, 100% { transform: rotate(18deg); }  50% { transform: rotate(-52deg); } }
       @keyframes tevBenchFA { 0%, 100% { transform: rotate(-112deg); } 50% { transform: rotate(-28deg); } }
       @keyframes tevBenchBar { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-30px); } }
@@ -725,31 +646,26 @@
       .a-bp-fa  { animation: tevBenchFA  2.6s ease-in-out infinite; }
       .a-bp-bar { animation: tevBenchBar 2.6s ease-in-out infinite; }
 
-      /* 6. Incline Press */
       @keyframes tevIncUA  { 0%, 100% { transform: rotate(22deg); }   50% { transform: rotate(-46deg); } }
       @keyframes tevIncFA  { 0%, 100% { transform: rotate(-108deg); } 50% { transform: rotate(-20deg); } }
       .a-inc-ua { animation: tevIncUA 2.6s ease-in-out infinite; }
       .a-inc-fa { animation: tevIncFA 2.6s ease-in-out infinite; }
 
-      /* 7. Chest Press Machine */
       @keyframes tevCpmUA { 0%, 100% { transform: rotate(35deg); }   50% { transform: rotate(-18deg); } }
       @keyframes tevCpmFA { 0%, 100% { transform: rotate(-115deg); } 50% { transform: rotate(-12deg); } }
       .a-cpm-ua { animation: tevCpmUA 2.5s ease-in-out infinite; }
       .a-cpm-fa { animation: tevCpmFA 2.5s ease-in-out infinite; }
 
-      /* 8. Cable Fly / Pec Deck */
       @keyframes tevFlyL { 0%, 100% { transform: rotate(62deg); }  50% { transform: rotate(-14deg); } }
       @keyframes tevFlyR { 0%, 100% { transform: rotate(-62deg); } 50% { transform: rotate(14deg); } }
       .a-fly-l { animation: tevFlyL 2.6s ease-in-out infinite; }
       .a-fly-r { animation: tevFlyR 2.6s ease-in-out infinite; }
 
-      /* 9. Pushups */
       @keyframes tevPushBody { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(15deg); } }
       @keyframes tevPushUA   { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(36deg); } }
       .a-push-body { animation: tevPushBody 2.5s ease-in-out infinite; }
       .a-push-ua   { animation: tevPushUA   2.5s ease-in-out infinite; }
 
-      /* 10. Dips */
       @keyframes tevDipBody { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(22px); } }
       @keyframes tevDipUA   { 0%, 100% { transform: rotate(8deg); }   50% { transform: rotate(52deg); } }
       @keyframes tevDipFA   { 0%, 100% { transform: rotate(-8deg); }  50% { transform: rotate(-78deg); } }
@@ -757,7 +673,6 @@
       .a-dip-ua   { animation: tevDipUA   2.5s ease-in-out infinite; }
       .a-dip-fa   { animation: tevDipFA   2.5s ease-in-out infinite; }
 
-      /* 11. Squat */
       @keyframes tevSqTorso { 0%, 100% { transform: translate(0px, 0px) rotate(4deg); } 50% { transform: translate(-14px, 30px) rotate(24deg); } }
       @keyframes tevSqThigh { 0%, 100% { transform: rotate(6deg); }  50% { transform: rotate(-68deg); } }
       @keyframes tevSqShin  { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(84deg); } }
@@ -765,7 +680,6 @@
       .a-sq-thigh { animation: tevSqThigh 2.8s ease-in-out infinite; }
       .a-sq-shin  { animation: tevSqShin  2.8s ease-in-out infinite; }
 
-      /* 12. Hack Squat & Leg Press (45°) */
       @keyframes tevHackSled { 0%, 100% { transform: translate(0px, 0px); } 50% { transform: translate(-22px, 22px); } }
       @keyframes tevLpSled   { 0%, 100% { transform: translate(0px, 0px); } 50% { transform: translate(-20px, 18px); } }
       @keyframes tevLpThigh  { 0%, 100% { transform: rotate(-36deg); } 50% { transform: rotate(-76deg); } }
@@ -775,7 +689,6 @@
       .a-lp-thigh  { animation: tevLpThigh  2.7s ease-in-out infinite; }
       .a-lp-shin   { animation: tevLpShin   2.7s ease-in-out infinite; }
 
-      /* 13. Leg Extension / Leg Curls / Adductor / Calf */
       @keyframes tevLegExt   { 0%, 100% { transform: rotate(8deg); }   50% { transform: rotate(-76deg); } }
       @keyframes tevLegCurlS { 0%, 100% { transform: rotate(-68deg); } 50% { transform: rotate(18deg); } }
       @keyframes tevLegCurlL { 0%, 100% { transform: rotate(6deg); }   50% { transform: rotate(-92deg); } }
@@ -789,7 +702,6 @@
       .a-add-r      { animation: tevAddR     2.4s ease-in-out infinite; }
       .a-calf-body  { animation: tevCalfBody 2.2s ease-in-out infinite; }
 
-      /* 14. Deadlift / RDL / Hyperextension / Straight-Arm Pulldown */
       @keyframes tevHingeTorso { 0%, 100% { transform: rotate(4deg); }  50% { transform: rotate(58deg); } }
       @keyframes tevHingeArm   { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(-56deg); } }
       @keyframes tevHyperTorso { 0%, 100% { transform: rotate(52deg); } 50% { transform: rotate(-6deg); } }
@@ -799,7 +711,6 @@
       .a-hyper-torso { animation: tevHyperTorso 2.6s ease-in-out infinite; }
       .a-sap-arm     { animation: tevSapArm     2.5s ease-in-out infinite; }
 
-      /* 15. Shoulders & Arms */
       @keyframes tevOhpBar   { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-30px); } }
       @keyframes tevOhpUA_L  { 0%, 100% { transform: rotate(82deg); }  50% { transform: rotate(148deg); } }
       @keyframes tevOhpUA_R  { 0%, 100% { transform: rotate(-82deg); } 50% { transform: rotate(-148deg); } }
@@ -836,8 +747,24 @@
   }
 
   // --------------------------------------------------------------------------
-  // 5. CELE 16 SCENE BIOMECANICE ANIMATE (OM LA APARAT / CABLU / GANTERE + ROȘU)
+  // 5. SCENE STUDIO BIOMECANICE (UMBRĂ PODEA, SPOTLIGHT, SĂGEATĂ DIRECȚIE)
   // --------------------------------------------------------------------------
+  function buildMotionCueSVG(dir) {
+    if (dir === "down") {
+      return `<path class="tev-motion-cue" d="M202 36 L202 62 M197 56 L202 63 L207 56" />`;
+    }
+    if (dir === "forward") {
+      return `<path class="tev-motion-cue" d="M180 42 L204 42 M198 37 L205 42 L198 47" />`;
+    }
+    if (dir === "back") {
+      return `<path class="tev-motion-cue" d="M204 42 L180 42 M186 37 L179 42 L186 47" />`;
+    }
+    if (dir === "inward") {
+      return `<path class="tev-motion-cue" d="M184 42 L193 42 M206 42 L197 42" />`;
+    }
+    return `<path class="tev-motion-cue" d="M202 62 L202 36 M197 42 L202 35 L207 42" />`;
+  }
+
   function buildExerciseSceneSVG(spec) {
     const s = spec.scene;
     const m = spec.mode;
@@ -846,74 +773,47 @@
 
     let content = "";
 
-    // 1. TRACȚIUNI LA BARĂ / ASISTATE (spate 3/4, stilul exact din referința ta)
     if (s === "pullup") {
       content = `
-        <!-- Cadru tracțiuni -->
         <rect x="48" y="16" width="8" height="150" rx="2" class="tev-eq-frame" />
         <rect x="164" y="16" width="8" height="150" rx="2" class="tev-eq-frame" />
         <line x1="46" y1="26" x2="174" y2="26" class="tev-eq-bar" />
         ${m === "assisted" ? `<rect x="78" y="138" width="64" height="8" rx="3" class="tev-eq-pad a-pu-body" />` : ""}
 
-        <!-- Braț stâng ancorat fix pe bară -->
         <g transform="translate(76, 26)">
           <g class="a-pu-fa-l">
             <rect x="-4" y="0" width="8" height="28" rx="4" class="tev-red-sec" />
-            <g transform="translate(0, 26)">
-              <g class="a-pu-ua-l">
-                <rect x="-4.5" y="0" width="9" height="28" rx="4.5" class="tev-body" />
-              </g>
-            </g>
+            <g transform="translate(0, 26)"><g class="a-pu-ua-l"><rect x="-4.5" y="0" width="9" height="28" rx="4.5" class="tev-body" /></g></g>
           </g>
         </g>
-
-        <!-- Braț drept ancorat fix pe bară -->
         <g transform="translate(144, 26)">
           <g class="a-pu-fa-r">
             <rect x="-4" y="0" width="8" height="28" rx="4" class="tev-red-sec" />
-            <g transform="translate(0, 26)">
-              <g class="a-pu-ua-r">
-                <rect x="-4.5" y="0" width="9" height="28" rx="4.5" class="tev-body" />
-              </g>
-            </g>
+            <g transform="translate(0, 26)"><g class="a-pu-ua-r"><rect x="-4.5" y="0" width="9" height="28" rx="4.5" class="tev-body" /></g></g>
           </g>
         </g>
 
-        <!-- Corp (vedere spate atletică — urcă fluid spre bară) -->
         <g class="a-pu-body">
-          <!-- Cap + păr -->
           <ellipse cx="110" cy="60" rx="9" ry="10.5" class="tev-body" />
           <path d="M101 58 C101 50, 119 50, 119 58 C116 54, 104 54, 101 58 Z" class="tev-hair" />
-          <!-- Gât & umeri -->
           <path d="M90 74 C96 68, 124 68, 130 74 L126 112 L94 112 Z" class="tev-body" />
-          <!-- Deltoizi posteriori (roșu secundar) -->
           <ellipse cx="90" cy="78" rx="7" ry="6" class="tev-red-sec" />
           <ellipse cx="130" cy="78" rx="7" ry="6" class="tev-red-sec" />
-          <!-- Trapez mijlociu / Romboizi -->
           <path d="M99 74 L121 74 L110 95 Z" class="tev-red-sec" />
-          <!-- Marele Dorsal (LATS — ROȘU APRINS) -->
           <path d="M91 81 C87 92, 90 105, 97 111 C103 108, 107 101, 108 93 Z" class="tev-red" />
-          <path d="M129 81 C133 92, 130 105, 123 111 C117 108, 113 101, 112 93 Z" class="tev-red" />
-          <!-- Pantaloni scurți negri -->
+          <path d="M129 81 C133 92, 130 105, 123 111 C 117 108, 113 101, 112 93 Z" class="tev-red" />
           <path d="M94 110 L126 110 L128 128 L112 128 L110 121 L108 128 L92 128 Z" class="tev-shorts" />
-          <!-- Picioare îndoite la genunchi -->
           <path d="M95 128 L106 128 L108 148 L98 148 Z" class="tev-body" />
           <path d="M114 128 L125 128 L122 148 L112 148 Z" class="tev-body" />
           <path d="M99 147 L107 147 L112 162 L104 164 Z" class="tev-body-back" />
           <path d="M113 147 L121 147 L116 162 L108 164 Z" class="tev-body-back" />
         </g>
-        <line x1="30" y1="166" x2="190" y2="166" class="tev-eq-floor" />
       `;
-    }
-
-    // 2. HELCOMETRU (LAT PULLDOWN)
-    else if (s === "lat_pulldown") {
+    } else if (s === "lat_pulldown") {
       content = `
-        <!-- Turn Helcometru + Scripete sus -->
         <rect x="105" y="14" width="10" height="150" rx="2" class="tev-eq-frame" />
         <rect x="64" y="14" width="92" height="7" rx="2" class="tev-eq-frame" />
         <circle cx="110" cy="24" r="6" class="tev-eq-plate" />
-        <!-- Stivă greutăți spate -->
         <g class="a-lat-stack">
           <rect x="150" y="96" width="22" height="34" rx="2" class="tev-eq-plate" />
           <line x1="152" y1="104" x2="170" y2="104" stroke="#FF4D00" stroke-width="1.5" />
@@ -921,342 +821,157 @@
           <line x1="152" y1="120" x2="170" y2="120" stroke="#64748B" stroke-width="1" />
         </g>
         <line x1="161" y1="22" x2="161" y2="96" class="tev-eq-cable" />
-        <!-- Bancă + suport genunchi -->
         <rect x="86" y="132" width="48" height="9" rx="4" class="tev-eq-pad" />
         <rect x="92" y="116" width="36" height="6" rx="3" class="tev-eq-pad" />
 
-        <!-- Corp din spate așezat -->
         <ellipse cx="110" cy="64" rx="9" ry="10" class="tev-body" />
         <path d="M90 78 C98 73, 122 73, 130 78 L125 122 L95 122 Z" class="tev-body" />
-        <!-- Marele Dorsal (ROȘU APRINS) -->
         <path d="M91 84 C87 96, 90 112, 98 119 C105 115, 108 106, 108 95 Z" class="tev-red" />
         <path d="M129 84 C133 96, 130 112, 122 119 C115 115, 112 106, 112 95 Z" class="tev-red" />
         <path d="M94 120 L126 120 L129 134 L91 134 Z" class="tev-shorts" />
         <rect x="93" y="134" width="11" height="28" rx="4" class="tev-body-back" />
         <rect x="116" y="134" width="11" height="28" rx="4" class="tev-body-back" />
 
-        <!-- Brațe care trag bara de sus în jos -->
-        <g transform="translate(90, 82)">
-          <g class="a-lat-ua-l">
-            <rect x="-4.5" y="0" width="9" height="26" rx="4.5" class="tev-body" />
-            <g transform="translate(0, 24)">
-              <g class="a-lat-fa-l">
-                <rect x="-4" y="0" width="8" height="26" rx="4" class="tev-red-sec" />
-              </g>
-            </g>
-          </g>
-        </g>
-        <g transform="translate(130, 82)">
-          <g class="a-lat-ua-r">
-            <rect x="-4.5" y="0" width="9" height="26" rx="4.5" class="tev-body" />
-            <g transform="translate(0, 24)">
-              <g class="a-lat-fa-r">
-                <rect x="-4" y="0" width="8" height="26" rx="4" class="tev-red-sec" />
-              </g>
-            </g>
-          </g>
-        </g>
-
-        <!-- Bara lată + cablu mobil -->
-        <g class="a-lat-bar">
-          <line x1="110" y1="-16" x2="110" y2="38" class="tev-eq-cable" />
-          <path d="M62 42 L74 36 L146 36 L158 42" class="tev-eq-bar" />
-        </g>
-        <line x1="30" y1="164" x2="190" y2="164" class="tev-eq-floor" />
+        <g transform="translate(90, 82)"><g class="a-lat-ua-l"><rect x="-4.5" y="0" width="9" height="26" rx="4.5" class="tev-body" /><g transform="translate(0, 24)"><g class="a-lat-fa-l"><rect x="-4" y="0" width="8" height="26" rx="4" class="tev-red-sec" /></g></g></g></g>
+        <g transform="translate(130, 82)"><g class="a-lat-ua-r"><rect x="-4.5" y="0" width="9" height="26" rx="4.5" class="tev-body" /><g transform="translate(0, 24)"><g class="a-lat-fa-r"><rect x="-4" y="0" width="8" height="26" rx="4" class="tev-red-sec" /></g></g></g></g>
+        <g class="a-lat-bar"><line x1="110" y1="-16" x2="110" y2="38" class="tev-eq-cable" /><path d="M62 42 L74 36 L146 36 L158 42" class="tev-eq-bar" /></g>
       `;
-    }
-
-    // 3. RAMAT DIN ȘEZUT LA CABLU
-    else if (s === "seated_cable_row") {
+    } else if (s === "seated_cable_row") {
       content = `
-        <!-- Turn cablu + stivă în dreapta -->
         <rect x="172" y="20" width="12" height="144" rx="2" class="tev-eq-frame" />
         <circle cx="170" cy="108" r="6" class="tev-eq-plate" />
         <g class="a-row-stack">
           <rect x="176" y="76" width="18" height="34" rx="2" class="tev-eq-plate" />
           <line x1="178" y1="86" x2="192" y2="86" stroke="#FF4D00" stroke-width="1.6" />
         </g>
-        <!-- Bancă orizontală & suport picioare -->
         <rect x="44" y="128" width="92" height="10" rx="4" class="tev-eq-pad" />
         <rect x="58" y="138" width="8" height="26" class="tev-eq-frame" />
         <rect x="122" y="138" width="8" height="26" class="tev-eq-frame" />
         <path d="M148 136 L160 112 L166 115 L154 139 Z" class="tev-eq-frame" />
 
-        <!-- Atlet așezat (profil lateral) -->
         <ellipse cx="78" cy="60" rx="9" ry="10" class="tev-body" />
-        <path d="M70 72 L86 72 L88 122 L66 122 Z" rx="6" class="tev-body" />
-        <!-- Spate mediu & Dorsal ROȘU -->
+        <path d="M70 72 L86 72 L88 122 L66 122 Z" class="tev-body" />
         <path d="M67 77 C63 90, 64 106, 70 114 C77 112, 81 100, 79 84 Z" class="tev-red" />
         <path d="M68 116 L96 116 L102 128 L66 128 Z" class="tev-shorts" />
-        <!-- Picioare întinse spre suport -->
         <path d="M92 120 L128 112 L130 123 L94 128 Z" class="tev-body" />
         <path d="M126 113 L156 120 L153 128 L124 122 Z" class="tev-body" />
 
-        <!-- Braț care trage mânerul cablului spre abdomen -->
         <g transform="translate(80, 82)">
           <g class="a-row-ua">
             <rect x="-5" y="0" width="10" height="30" rx="5" class="tev-body" />
-            <g transform="translate(0, 28)">
-              <g class="a-row-fa">
-                <rect x="-4" y="0" width="32" height="8" rx="4" class="tev-red-sec" />
-                <!-- Mâner V + cablu spre scripete -->
-                <rect x="28" y="-3" width="6" height="14" rx="2" class="tev-eq-frame" />
-                <line x1="34" y1="4" x2="115" y2="4" class="tev-eq-cable" />
-              </g>
-            </g>
+            <g transform="translate(0, 28)"><g class="a-row-fa"><rect x="-4" y="0" width="32" height="8" rx="4" class="tev-red-sec" /><rect x="28" y="-3" width="6" height="14" rx="2" class="tev-eq-frame" /><line x1="34" y1="4" x2="115" y2="4" class="tev-eq-cable" /></g></g>
           </g>
         </g>
-        <line x1="28" y1="164" x2="196" y2="164" class="tev-eq-floor" />
       `;
-    }
-
-    // 4. RAMAT DIN APLECAT (BARĂ / GANTERĂ / BANCĂ ÎNCLINATĂ)
-    else if (s === "bent_over_row") {
+    } else if (s === "bent_over_row") {
       content = `
-        ${m === "supported" ? `
-          <!-- Bancă înclinată de sprijin -->
-          <path d="M74 164 L112 96 L120 100 L82 164 Z" class="tev-eq-frame" />
-          <path d="M84 126 L132 76 L139 83 L91 133 Z" class="tev-eq-pad" />
-        ` : m === "db" ? `
-          <!-- Bancă plată pentru ramat unilateral cu gantera -->
-          <rect x="92" y="118" width="76" height="10" rx="4" class="tev-eq-pad" />
-          <rect x="102" y="128" width="7" height="36" class="tev-eq-frame" />
-          <rect x="152" y="128" width="7" height="36" class="tev-eq-frame" />
-        ` : ""}
-
-        <!-- Picioare fixe -->
+        ${m === "supported" ? `<path d="M74 164 L112 96 L120 100 L82 164 Z" class="tev-eq-frame" /><path d="M84 126 L132 76 L139 83 L91 133 Z" class="tev-eq-pad" />` : m === "db" ? `<rect x="92" y="118" width="76" height="10" rx="4" class="tev-eq-pad" /><rect x="102" y="128" width="7" height="36" class="tev-eq-frame" /><rect x="152" y="128" width="7" height="36" class="tev-eq-frame" />` : ""}
         <path d="M78 108 L88 134 L79 137 L69 112 Z" class="tev-body" />
         <path d="M80 134 L86 162 L76 162 L72 135 Z" class="tev-body" />
         <ellipse cx="83" cy="162" rx="9" ry="4" class="tev-shoe" />
-
-        <!-- Trunchi aplecat la 45° -->
         <path d="M68 106 L116 66 L127 78 L80 117 Z" class="tev-body" />
         <ellipse cx="131" cy="64" rx="9" ry="9.5" class="tev-body" />
-        <!-- Dorsal & Spate Mediu (ROȘU APRINS) -->
         <path d="M84 94 C94 82, 108 73, 118 71 C116 83, 106 94, 92 103 Z" class="tev-red" />
         <path d="M66 105 L82 102 L87 118 L70 120 Z" class="tev-shorts" />
-
-        <!-- Braț trăgând bara / gantera în sus spre șold -->
         <g transform="translate(115, 76)">
           <g class="a-bor-ua">
             <rect x="-5" y="0" width="10" height="30" rx="5" class="tev-body" />
-            <g transform="translate(0, 28)">
-              <g class="a-bor-fa">
-                <rect x="-4" y="0" width="8" height="28" rx="4" class="tev-red-sec" />
-                ${m === "db" ? `
-                  <!-- Ganteră -->
-                  <rect x="-12" y="22" width="24" height="10" rx="3" class="tev-eq-plate" />
-                  <rect x="-4" y="25" width="8" height="4" class="tev-accent" />
-                ` : `
-                  <!-- Disc bară olimpică -->
-                  <circle cx="0" cy="27" r="14" class="tev-eq-plate" />
-                  <circle cx="0" cy="27" r="4" class="tev-accent" />
-                `}
-              </g>
-            </g>
+            <g transform="translate(0, 28)"><g class="a-bor-fa"><rect x="-4" y="0" width="8" height="28" rx="4" class="tev-red-sec" />${m === "db" ? `<rect x="-12" y="22" width="24" height="10" rx="3" class="tev-eq-plate" /><rect x="-4" y="25" width="8" height="4" class="tev-accent" />` : `<circle cx="0" cy="27" r="14" class="tev-eq-plate" /><circle cx="0" cy="27" r="4" class="tev-accent" />`}</g></g>
           </g>
         </g>
-        <line x1="28" y1="164" x2="192" y2="164" class="tev-eq-floor" />
       `;
-    }
-
-    // 5. BENCH PRESS (ÎMPINS DIN CULCAT — PIEPT SAU PRIZĂ ÎNGUSTĂ TRICEPS)
-    else if (s === "bench_press") {
+    } else if (s === "bench_press") {
       content = `
-        <!-- Rack + Bancă plată -->
         <rect x="60" y="54" width="7" height="110" rx="2" class="tev-eq-frame" />
         <rect x="52" y="114" width="104" height="11" rx="4" class="tev-eq-pad" />
         <rect x="68" y="125" width="8" height="39" class="tev-eq-frame" />
         <rect x="136" y="125" width="8" height="39" class="tev-eq-frame" />
-
-        <!-- Atlet culcat pe bancă -->
         <ellipse cx="64" cy="105" rx="9" ry="8.5" class="tev-body" />
         <path d="M74 100 L122 102 L122 114 L74 114 Z" class="tev-body" />
-        <!-- Piept (ROȘU principal la Bench, secundar la priză îngustă) -->
         <path d="M78 98 C86 94, 98 95, 104 102 L100 110 L78 108 Z" class="${isTri ? "tev-red-sec" : "tev-red"}" />
         <rect x="118" y="102" width="24" height="13" rx="4" class="tev-shorts" />
-        <!-- Picioare pe sol -->
         <path d="M138 106 L168 122 L163 132 L134 116 Z" class="tev-body" />
         <path d="M161 124 L165 162 L155 162 L152 126 Z" class="tev-body" />
         <ellipse cx="163" cy="162" rx="9" ry="4" class="tev-shoe" />
-
-        <!-- Braț care împinge bara în sus -->
         <g transform="translate(86, 106)">
-          <g class="a-bp-ua">
-            <rect x="-5" y="-26" width="10" height="28" rx="5" class="${isTri ? "tev-red" : "tev-red-sec"}" />
-            <g transform="translate(0, -24)">
-              <g class="a-bp-fa">
-                <rect x="-4" y="-26" width="8" height="28" rx="4" class="tev-body" />
-              </g>
-            </g>
-          </g>
+          <g class="a-bp-ua"><rect x="-5" y="-26" width="10" height="28" rx="5" class="${isTri ? "tev-red" : "tev-red-sec"}" /><g transform="translate(0, -24)"><g class="a-bp-fa"><rect x="-4" y="-26" width="8" height="28" rx="4" class="tev-body" /></g></g></g>
         </g>
-
-        <!-- Bară + Disc olimpic urcând și coborând -->
-        <g class="a-bp-bar">
-          <circle cx="88" cy="78" r="15" class="tev-eq-plate" />
-          <circle cx="88" cy="78" r="4.5" class="tev-accent" />
-        </g>
-        <line x1="28" y1="164" x2="192" y2="164" class="tev-eq-floor" />
+        <g class="a-bp-bar"><circle cx="88" cy="78" r="15" class="tev-eq-plate" /><circle cx="88" cy="78" r="4.5" class="tev-accent" /></g>
       `;
-    }
-
-    // 6. ÎMPINS ÎNCLINAT 30° (APARAT SAU GANTERE — PIEPT SUPERIOR ROȘU)
-    else if (s === "incline_press") {
+    } else if (s === "incline_press") {
       content = `
-        <!-- Bancă înclinată la 35° -->
         <path d="M62 72 L114 122 L106 130 L54 80 Z" class="tev-eq-pad" />
         <rect x="108" y="120" width="34" height="10" rx="4" class="tev-eq-pad" />
         <rect x="74" y="106" width="8" height="58" class="tev-eq-frame" />
         <rect x="128" y="130" width="8" height="34" class="tev-eq-frame" />
         ${m === "machine" ? `<rect x="46" y="42" width="10" height="122" rx="2" class="tev-eq-frame" />` : ""}
-
-        <!-- Atlet înclinat -->
         <ellipse cx="73" cy="64" rx="9" ry="9.5" class="tev-body" />
         <path d="M74 74 L112 110 L102 120 L66 84 Z" class="tev-body" />
-        <!-- PIEPT SUPERIOR ROȘU APRINS -->
         <path d="M78 76 C86 76, 95 82, 99 90 L91 98 L74 84 Z" class="tev-red" />
         <path d="M104 108 L130 109 L130 121 L102 121 Z" class="tev-shorts" />
         <path d="M126 112 L156 124 L152 134 L122 122 Z" class="tev-body" />
         <path d="M149 126 L154 162 L144 162 L140 128 Z" class="tev-body" />
         <ellipse cx="152" cy="162" rx="9" ry="4" class="tev-shoe" />
-
-        <!-- Braț care împinge în sus -->
         <g transform="translate(86, 86)">
           <g class="a-inc-ua">
             <rect x="-5" y="-26" width="10" height="28" rx="5" class="tev-red-sec" />
-            <g transform="translate(0, -24)">
-              <g class="a-inc-fa">
-                <rect x="-4" y="-26" width="8" height="28" rx="4" class="tev-body" />
-                ${m === "db" ? `
-                  <rect x="-11" y="-31" width="22" height="9" rx="3" class="tev-eq-plate" />
-                  <rect x="-3" y="-28" width="6" height="3" class="tev-accent" />
-                ` : `
-                  <rect x="-8" y="-30" width="16" height="8" rx="3" class="tev-accent" />
-                `}
-              </g>
-            </g>
+            <g transform="translate(0, -24)"><g class="a-inc-fa"><rect x="-4" y="-26" width="8" height="28" rx="4" class="tev-body" />${m === "db" ? `<rect x="-11" y="-31" width="22" height="9" rx="3" class="tev-eq-plate" /><rect x="-3" y="-28" width="6" height="3" class="tev-accent" />` : `<rect x="-8" y="-30" width="16" height="8" rx="3" class="tev-accent" />`}</g></g>
           </g>
         </g>
-        <line x1="28" y1="164" x2="192" y2="164" class="tev-eq-floor" />
       `;
-    }
-
-    // 7. APARAT CHEST PRESS DIN ȘEZUT
-    else if (s === "chest_press_machine") {
+    } else if (s === "chest_press_machine") {
       content = `
-        <!-- Cadru aparat Chest Press -->
         <rect x="52" y="28" width="10" height="136" rx="2" class="tev-eq-frame" />
         <rect x="66" y="64" width="11" height="58" rx="4" class="tev-eq-pad" />
         <rect x="74" y="118" width="40" height="10" rx="4" class="tev-eq-pad" />
         <rect x="88" y="128" width="8" height="36" class="tev-eq-frame" />
-
-        <!-- Atlet din șezut -->
         <ellipse cx="86" cy="54" rx="9" ry="10" class="tev-body" />
         <rect x="78" y="66" width="18" height="48" rx="7" class="tev-body" />
-        <!-- Piept Mediu ROȘU -->
         <path d="M88 70 C97 72, 102 80, 99 90 L88 90 Z" class="tev-red" />
         <rect x="78" y="108" width="32" height="12" rx="4" class="tev-shorts" />
         <path d="M106 112 L134 122 L130 132 L102 122 Z" class="tev-body" />
         <rect x="124" y="124" width="10" height="38" rx="4" class="tev-body" />
         <ellipse cx="132" cy="162" rx="9" ry="4" class="tev-shoe" />
-
-        <!-- Braț împingând mânerul înainte -->
         <g transform="translate(88, 78)">
-          <g class="a-cpm-ua">
-            <rect x="-5" y="0" width="10" height="28" rx="5" class="tev-red-sec" />
-            <g transform="translate(0, 26)">
-              <g class="a-cpm-fa">
-                <rect x="-4" y="0" width="30" height="8" rx="4" class="tev-body" />
-                <rect x="26" y="-8" width="7" height="22" rx="3" class="tev-accent" />
-              </g>
-            </g>
-          </g>
+          <g class="a-cpm-ua"><rect x="-5" y="0" width="10" height="28" rx="5" class="tev-red-sec" /><g transform="translate(0, 26)"><g class="a-cpm-fa"><rect x="-4" y="0" width="30" height="8" rx="4" class="tev-body" /><rect x="26" y="-8" width="7" height="22" rx="3" class="tev-accent" /></g></g></g>
         </g>
-        <line x1="28" y1="164" x2="192" y2="164" class="tev-eq-floor" />
       `;
-    }
-
-    // 8. FLUTURĂRI LA CABLURI (HIGH-TO-LOW / CROSSOVER / PEC DECK)
-    else if (s === "cable_fly") {
+    } else if (s === "cable_fly") {
       const pulleyY = m === "high" ? 24 : 74;
       content = `
-        <!-- Cadru dublu scripete sau Pec Deck -->
         <rect x="26" y="16" width="8" height="148" rx="2" class="tev-eq-frame" />
         <rect x="186" y="16" width="8" height="148" rx="2" class="tev-eq-frame" />
         <line x1="26" y1="20" x2="194" y2="20" class="tev-eq-frame" stroke-width="5" />
-        ${m !== "pecdeck" ? `
-          <circle cx="35" cy="${pulleyY}" r="5" class="tev-eq-plate" />
-          <circle cx="185" cy="${pulleyY}" r="5" class="tev-eq-plate" />
-        ` : `<rect x="92" y="54" width="36" height="58" rx="6" class="tev-eq-pad" />`}
-
-        <!-- Corp față centrat -->
+        ${m !== "pecdeck" ? `<circle cx="35" cy="${pulleyY}" r="5" class="tev-eq-plate" /><circle cx="185" cy="${pulleyY}" r="5" class="tev-eq-plate" />` : `<rect x="92" y="54" width="36" height="58" rx="6" class="tev-eq-pad" />`}
         <ellipse cx="110" cy="48" rx="9" ry="10.5" class="tev-body" />
         <path d="M90 64 C98 59, 122 59, 130 64 L125 112 L95 112 Z" class="tev-body" />
-        <!-- Piept (Inferior sau Mediu ROȘU APRINS) -->
         <path d="M93 69 C100 67, 108 69, 109 74 L109 88 C100 89, 93 85, 92 78 Z" class="tev-red" />
         <path d="M127 69 C120 67, 112 69, 111 74 L111 88 C120 89, 127 85, 128 78 Z" class="tev-red" />
         <path d="M94 110 L126 110 L129 128 L112 128 L110 120 L108 128 L91 128 Z" class="tev-shorts" />
         <rect x="93" y="128" width="12" height="34" rx="5" class="tev-body" />
         <rect x="115" y="128" width="12" height="34" rx="5" class="tev-body" />
-
-        <!-- Braț stâng cu cablu/mâner -->
-        <g transform="translate(88, 69)">
-          <g class="a-fly-l">
-            <rect x="-4.5" y="0" width="9" height="44" rx="4.5" class="tev-body" />
-            <circle cx="0" cy="44" r="4" class="tev-accent" />
-            ${m !== "pecdeck" ? `<line x1="0" y1="44" x2="-48" y2="${pulleyY - 90}" class="tev-eq-cable" />` : ""}
-          </g>
-        </g>
-
-        <!-- Braț drept cu cablu/mâner -->
-        <g transform="translate(132, 69)">
-          <g class="a-fly-r">
-            <rect x="-4.5" y="0" width="9" height="44" rx="4.5" class="tev-body" />
-            <circle cx="0" cy="44" r="4" class="tev-accent" />
-            ${m !== "pecdeck" ? `<line x1="0" y1="44" x2="48" y2="${pulleyY - 90}" class="tev-eq-cable" />` : ""}
-          </g>
-        </g>
-        <line x1="20" y1="164" x2="200" y2="164" class="tev-eq-floor" />
+        <g transform="translate(88, 69)"><g class="a-fly-l"><rect x="-4.5" y="0" width="9" height="44" rx="4.5" class="tev-body" /><circle cx="0" cy="44" r="4" class="tev-accent" />${m !== "pecdeck" ? `<line x1="0" y1="44" x2="-48" y2="${pulleyY - 90}" class="tev-eq-cable" />` : ""}</g></g>
+        <g transform="translate(132, 69)"><g class="a-fly-r"><rect x="-4.5" y="0" width="9" height="44" rx="4.5" class="tev-body" /><circle cx="0" cy="44" r="4" class="tev-accent" />${m !== "pecdeck" ? `<line x1="0" y1="44" x2="48" y2="${pulleyY - 90}" class="tev-eq-cable" />` : ""}</g></g>
       `;
-    }
-
-    // 9. FLOTĂRI PE PODEA (PUSH-UPS)
-    else if (s === "pushups") {
+    } else if (s === "pushups") {
       content = `
         <g transform="translate(46, 158)">
           <g class="a-push-body">
-            <!-- Picioare & Pantaloni scurți -->
             <rect x="0" y="-12" width="46" height="10" rx="5" class="tev-body" />
             <rect x="40" y="-15" width="24" height="14" rx="4" class="tev-shorts" />
-            <!-- Trunchi plank -->
             <rect x="62" y="-17" width="48" height="16" rx="7" class="tev-body" />
-            <!-- Piept ROȘU -->
             <ellipse cx="96" cy="-5" rx="12" ry="6" class="tev-red" />
-            <!-- Cap -->
             <ellipse cx="122" cy="-12" rx="9" ry="8.5" class="tev-body" />
-            <!-- Braț care împinge -->
-            <g transform="translate(102, -8)">
-              <g class="a-push-ua">
-                <rect x="-4.5" y="0" width="9" height="32" rx="4.5" class="tev-red-sec" />
-              </g>
-            </g>
+            <g transform="translate(102, -8)"><g class="a-push-ua"><rect x="-4.5" y="0" width="9" height="32" rx="4.5" class="tev-red-sec" /></g></g>
           </g>
         </g>
-        <line x1="24" y1="164" x2="196" y2="164" class="tev-eq-floor" />
       `;
-    }
-
-    // 10. PARALELE (DIPS — PIEPT SAU TRICEPS)
-    else if (s === "dips") {
+    } else if (s === "dips") {
       const lean = m === "chest" ? 14 : 2;
       content = `
-        <!-- Bare paralele -->
         <rect x="64" y="88" width="8" height="76" class="tev-eq-frame" />
         <rect x="148" y="88" width="8" height="76" class="tev-eq-frame" />
         <line x1="58" y1="90" x2="162" y2="90" class="tev-eq-bar" />
-
-        <!-- Corp care coboară și urcă -->
         <g class="a-dip-body">
           <g transform="translate(110, 74) rotate(${lean})">
             <ellipse cx="0" cy="-34" rx="9" ry="10" class="tev-body" />
@@ -1265,654 +980,300 @@
             <rect x="-11" y="18" width="22" height="16" rx="4" class="tev-shorts" />
             <rect x="-9" y="34" width="11" height="28" rx="5" class="tev-body" />
             <path d="M-7 60 L-18 76 L-10 80 L1 64 Z" class="tev-body-back" />
-            <!-- Braț articulat -->
-            <g transform="translate(-2, -14)">
-              <g class="a-dip-ua">
-                <rect x="-5" y="0" width="10" height="24" rx="5" class="${isTri ? "tev-red" : "tev-red-sec"}" />
-                <g transform="translate(0, 22)">
-                  <g class="a-dip-fa">
-                    <rect x="-4" y="0" width="8" height="24" rx="4" class="tev-body" />
-                  </g>
-                </g>
-              </g>
-            </g>
+            <g transform="translate(-2, -14)"><g class="a-dip-ua"><rect x="-5" y="0" width="10" height="24" rx="5" class="${isTri ? "tev-red" : "tev-red-sec"}" /><g transform="translate(0, 22)"><g class="a-dip-fa"><rect x="-4" y="0" width="8" height="24" rx="4" class="tev-body" /></g></g></g></g>
           </g>
         </g>
-        <line x1="28" y1="164" x2="192" y2="164" class="tev-eq-floor" />
       `;
-    }
-
-    // 11. GENUFLEXIUNI CU BARA (SQUAT)
-    else if (s === "squat") {
+    } else if (s === "squat") {
       content = `
-        <!-- Rack în fundal -->
-        <rect x="64" y="20" width="7" height="144" rx="2" class="tev-eq-frame" opacity="0.55" />
-
-        <!-- Corp animat în genuflexiune -->
-        <g transform="translate(112, 158)">
-          <!-- Picior / Gambă pivotată pe gleznă -->
-          <g class="a-sq-shin">
-            <rect x="-5.5" y="-36" width="11" height="36" rx="5" class="tev-body" />
-          </g>
-        </g>
-
+        <rect x="64" y="20" width="7" height="144" rx="2" class="tev-eq-frame" opacity="0.52" />
+        <g transform="translate(112, 158)"><g class="a-sq-shin"><rect x="-5.5" y="-36" width="11" height="36" rx="5" class="tev-body" /></g></g>
         <g class="a-sq-torso">
-          <!-- Coapsă + Cvadriceps ROȘU -->
-          <g transform="translate(106, 98)">
-            <g class="a-sq-thigh">
-              <rect x="-7" y="0" width="14" height="36" rx="6" class="tev-body" />
-              <path d="M1 3 C8 8, 9 22, 6 32 L0 30 Z" class="tev-red" />
-            </g>
-          </g>
-          <!-- Fesieri & Shorts -->
+          <g transform="translate(106, 98)"><g class="a-sq-thigh"><rect x="-7" y="0" width="14" height="36" rx="6" class="tev-body" /><path d="M1 3 C8 8, 9 22, 6 32 L0 30 Z" class="tev-red" /></g></g>
           <rect x="95" y="88" width="22" height="18" rx="6" class="tev-shorts" />
           <ellipse cx="97" cy="96" rx="6" ry="7" class="tev-red-sec" />
-          <!-- Trunchi + Cap -->
           <rect x="97" y="44" width="18" height="46" rx="8" class="tev-body" />
           <ellipse cx="108" cy="32" rx="9" ry="10" class="tev-body" />
-          <!-- Braț ținând bara pe spate -->
           <path d="M104 52 L92 64 L100 46" stroke="#94A3B8" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none" />
-          <!-- Disc bară olimpică pe umeri -->
           <circle cx="98" cy="45" r="14" class="tev-eq-plate" />
           <circle cx="98" cy="45" r="4" class="tev-accent" />
         </g>
-
         <ellipse cx="115" cy="162" rx="11" ry="4" class="tev-shoe" />
-        <line x1="28" y1="164" x2="192" y2="164" class="tev-eq-floor" />
       `;
-    }
-
-    // 12A. HACK SQUAT 45°
-    else if (s === "hack_squat") {
+    } else if (s === "hack_squat") {
       content = `
-        <!-- Șine Hack Squat la 45° + Platformă picioare -->
         <line x1="56" y1="158" x2="148" y2="48" stroke="#475569" stroke-width="8" stroke-linecap="round" />
         <path d="M120 162 L152 132 L158 138 L128 164 Z" class="tev-eq-frame" />
-
-        <!-- Sanie culisantă + Corp atlet -->
         <g class="a-hack-sled">
           <path d="M98 62 L134 98 L126 106 L90 70 Z" class="tev-eq-pad" />
           <circle cx="102" cy="84" r="13" class="tev-eq-plate" />
           <circle cx="102" cy="84" r="4" class="tev-accent" />
-          <!-- Cap & Trunchi pe spătar -->
           <ellipse cx="118" cy="54" rx="8.5" ry="9" class="tev-body" />
           <path d="M112 64 L136 90 L124 102 L100 76 Z" class="tev-body" />
           <path d="M122 88 L142 104 L132 116 L114 98 Z" class="tev-shorts" />
-          <!-- Cvadriceps ROȘU -->
           <path d="M134 102 L152 124 L140 132 L122 110 Z" class="tev-red" />
           <path d="M148 124 L142 146 L132 144 L138 122 Z" class="tev-body" />
         </g>
-        <line x1="26" y1="164" x2="194" y2="164" class="tev-eq-floor" />
       `;
-    }
-
-    // 12B. LEG PRESS 45°
-    else if (s === "leg_press") {
+    } else if (s === "leg_press") {
       content = `
-        <!-- Cadru Presă 45° -->
         <line x1="108" y1="126" x2="176" y2="48" stroke="#475569" stroke-width="7" stroke-linecap="round" />
         <path d="M48 92 L82 136 L72 142 L40 98 Z" class="tev-eq-pad" />
         <rect x="74" y="132" width="38" height="10" rx="4" class="tev-eq-pad" />
         <rect x="64" y="142" width="8" height="22" class="tev-eq-frame" />
-
-        <!-- Atlet culcat pe scaun -->
         <ellipse cx="56" cy="86" rx="8.5" ry="9" class="tev-body" />
         <path d="M58 96 L84 128 L72 136 L48 104 Z" class="tev-body" />
         <rect x="74" y="122" width="24" height="14" rx="5" class="tev-shorts" />
-
-        <!-- Picior care împinge platforma -->
-        <g transform="translate(94, 126)">
-          <g class="a-lp-thigh">
-            <rect x="0" y="-7" width="38" height="14" rx="6" class="tev-body" />
-            <path d="M4 -7 C16 -10, 28 -8, 35 -3 L32 2 L6 1 Z" class="tev-red" />
-            <g transform="translate(36, 0)">
-              <g class="a-lp-shin">
-                <rect x="0" y="-5.5" width="36" height="11" rx="5" class="tev-body" />
-              </g>
-            </g>
-          </g>
-        </g>
-
-        <!-- Sania cu discuri care urcă/coboară pe șina de 45° -->
-        <g class="a-lp-sled">
-          <path d="M148 56 L172 82 L166 88 L142 62 Z" class="tev-eq-frame" />
-          <circle cx="164" cy="66" r="14" class="tev-eq-plate" />
-          <circle cx="164" cy="66" r="4" class="tev-accent" />
-        </g>
-        <line x1="26" y1="164" x2="194" y2="164" class="tev-eq-floor" />
+        <g transform="translate(94, 126)"><g class="a-lp-thigh"><rect x="0" y="-7" width="38" height="14" rx="6" class="tev-body" /><path d="M4 -7 C16 -10, 28 -8, 35 -3 L32 2 L6 1 Z" class="tev-red" /><g transform="translate(36, 0)"><g class="a-lp-shin"><rect x="0" y="-5.5" width="36" height="11" rx="5" class="tev-body" /></g></g></g></g>
+        <g class="a-lp-sled"><path d="M148 56 L172 82 L166 88 L142 62 Z" class="tev-eq-frame" /><circle cx="164" cy="66" r="14" class="tev-eq-plate" /><circle cx="164" cy="66" r="4" class="tev-accent" /></g>
       `;
-    }
-
-    // 13A. EXTENSII PICIOARE (LEG EXTENSION)
-    else if (s === "leg_extension") {
+    } else if (s === "leg_extension") {
       content = `
-        <!-- Scaun aparat extensii -->
         <rect x="64" y="58" width="11" height="58" rx="4" class="tev-eq-pad" />
         <rect x="70" y="110" width="52" height="11" rx="4" class="tev-eq-pad" />
         <rect x="86" y="121" width="10" height="43" class="tev-eq-frame" />
-
-        <!-- Atlet așezat -->
         <ellipse cx="82" cy="48" rx="9" ry="9.5" class="tev-body" />
         <rect x="75" y="60" width="18" height="48" rx="7" class="tev-body" />
         <rect x="76" y="100" width="28" height="13" rx="4" class="tev-shorts" />
-        <!-- Coapsă + CVADRICEPS ROȘU -->
         <rect x="96" y="99" width="34" height="14" rx="6" class="tev-body" />
         <path d="M98 98 C108 94, 120 95, 128 100 L126 107 L98 106 Z" class="tev-red" />
-
-        <!-- Gambă + braț mobil al aparatului -->
-        <g transform="translate(124, 108)">
-          <g class="a-leg-ext">
-            <rect x="-5" y="0" width="11" height="40" rx="5" class="tev-body" />
-            <circle cx="8" cy="34" r="6" class="tev-accent" />
-            <line x1="0" y1="0" x2="8" y2="34" class="tev-eq-bar" />
-          </g>
-        </g>
-        <line x1="28" y1="164" x2="192" y2="164" class="tev-eq-floor" />
+        <g transform="translate(124, 108)"><g class="a-leg-ext"><rect x="-5" y="0" width="11" height="40" rx="5" class="tev-body" /><circle cx="8" cy="34" r="6" class="tev-accent" /><line x1="0" y1="0" x2="8" y2="34" class="tev-eq-bar" /></g></g>
       `;
-    }
-
-    // 13B. FLEXII FEMURALE DIN ȘEZUT
-    else if (s === "seated_leg_curl") {
+    } else if (s === "seated_leg_curl") {
       content = `
         <rect x="64" y="58" width="11" height="58" rx="4" class="tev-eq-pad" />
         <rect x="70" y="110" width="52" height="11" rx="4" class="tev-eq-pad" />
         <rect x="86" y="121" width="10" height="43" class="tev-eq-frame" />
-        <!-- Pernă fixare coapsă -->
         <circle cx="114" cy="94" r="6.5" class="tev-eq-pad" />
-
         <ellipse cx="82" cy="48" rx="9" ry="9.5" class="tev-body" />
         <rect x="75" y="60" width="18" height="48" rx="7" class="tev-body" />
         <rect x="76" y="100" width="28" height="13" rx="4" class="tev-shorts" />
-        <!-- Coapsă + BICEPS FEMURAL (dedesubt ROȘU) -->
         <rect x="96" y="99" width="34" height="14" rx="6" class="tev-body" />
         <path d="M98 108 C108 114, 120 113, 128 109 L126 105 L98 105 Z" class="tev-red" />
-
-        <!-- Gambă care trage perna sub scaun -->
-        <g transform="translate(124, 108)">
-          <g class="a-leg-curl-s">
-            <rect x="-5" y="0" width="11" height="40" rx="5" class="tev-body" />
-            <circle cx="-7" cy="34" r="6" class="tev-accent" />
-          </g>
-        </g>
-        <line x1="28" y1="164" x2="192" y2="164" class="tev-eq-floor" />
+        <g transform="translate(124, 108)"><g class="a-leg-curl-s"><rect x="-5" y="0" width="11" height="40" rx="5" class="tev-body" /><circle cx="-7" cy="34" r="6" class="tev-accent" /></g></g>
       `;
-    }
-
-    // 13C. FLEXII FEMURALE DIN CULCAT
-    else if (s === "lying_leg_curl") {
+    } else if (s === "lying_leg_curl") {
       content = `
         <rect x="46" y="114" width="114" height="12" rx="5" class="tev-eq-pad" />
         <rect x="64" y="126" width="8" height="38" class="tev-eq-frame" />
         <rect x="136" y="126" width="8" height="38" class="tev-eq-frame" />
-
-        <!-- Atlet culcat pe burtă -->
         <ellipse cx="56" cy="102" rx="9" ry="8.5" class="tev-body" />
         <rect x="66" y="100" width="44" height="14" rx="6" class="tev-body" />
         <rect x="106" y="100" width="24" height="14" rx="4" class="tev-shorts" />
-        <!-- Coapsă + FEMURALI ROȘU -->
         <rect x="124" y="101" width="32" height="13" rx="6" class="tev-body" />
         <path d="M126 100 C135 96, 147 97, 154 102 L152 108 L126 107 Z" class="tev-red" />
-
-        <!-- Gambă care urcă perna spre fesieri -->
-        <g transform="translate(152, 107)">
-          <g class="a-leg-curl-l">
-            <rect x="0" y="-5" width="34" height="10" rx="5" class="tev-body" />
-            <circle cx="28" cy="-8" r="6" class="tev-accent" />
-          </g>
-        </g>
-        <line x1="26" y1="164" x2="194" y2="164" class="tev-eq-floor" />
+        <g transform="translate(152, 107)"><g class="a-leg-curl-l"><rect x="0" y="-5" width="34" height="10" rx="5" class="tev-body" /><circle cx="28" cy="-8" r="6" class="tev-accent" /></g></g>
       `;
-    }
-
-    // 13D. APARAT ADUCTORI / ABDUCTORI (VEDERE FAȚĂ DIN ȘEZUT)
-    else if (s === "adductor_machine") {
+    } else if (s === "adductor_machine") {
       content = `
         <rect x="86" y="48" width="48" height="58" rx="8" class="tev-eq-pad" />
         <rect x="82" y="102" width="56" height="12" rx="4" class="tev-eq-pad" />
         <rect x="105" y="114" width="10" height="50" class="tev-eq-frame" />
-
         <ellipse cx="110" cy="38" rx="9" ry="10" class="tev-body" />
         <path d="M92 54 L128 54 L124 98 L96 98 Z" class="tev-body" />
         <rect x="92" y="94" width="36" height="16" rx="5" class="tev-shorts" />
-
-        <!-- Picior stâng cu pernă + ADUCTOR ROȘU -->
-        <g transform="translate(99, 106)">
-          <g class="a-add-l">
-            <rect x="-7" y="0" width="14" height="44" rx="6" class="tev-body" />
-            <path d="M1 4 C6 12, 7 24, 5 34 L0 32 Z" class="tev-red" />
-            <rect x="-13" y="24" width="7" height="16" rx="3" class="tev-accent" />
-          </g>
-        </g>
-        <!-- Picior drept cu pernă + ADUCTOR ROȘU -->
-        <g transform="translate(121, 106)">
-          <g class="a-add-r">
-            <rect x="-7" y="0" width="14" height="44" rx="6" class="tev-body" />
-            <path d="M-1 4 C-6 12, -7 24, -5 34 L0 32 Z" class="tev-red" />
-            <rect x="6" y="24" width="7" height="16" rx="3" class="tev-accent" />
-          </g>
-        </g>
-        <line x1="28" y1="164" x2="192" y2="164" class="tev-eq-floor" />
+        <g transform="translate(99, 106)"><g class="a-add-l"><rect x="-7" y="0" width="14" height="44" rx="6" class="tev-body" /><path d="M1 4 C6 12, 7 24, 5 34 L0 32 Z" class="tev-red" /><rect x="-13" y="24" width="7" height="16" rx="3" class="tev-accent" /></g></g>
+        <g transform="translate(121, 106)"><g class="a-add-r"><rect x="-7" y="0" width="14" height="44" rx="6" class="tev-body" /><path d="M-1 4 C-6 12, -7 24, -5 34 L0 32 Z" class="tev-red" /><rect x="6" y="24" width="7" height="16" rx="3" class="tev-accent" /></g></g>
       `;
-    }
-
-    // 13E. GAMBE DIN STÂND (CALF RAISES)
-    else if (s === "calf_raise") {
+    } else if (s === "calf_raise") {
       content = `
-        <!-- Treaptă + cadru aparat gambe -->
         <rect x="74" y="152" width="54" height="12" rx="3" class="tev-eq-frame" />
         <rect x="138" y="24" width="9" height="140" rx="2" class="tev-eq-frame" />
-
         <g class="a-calf-body">
-          <!-- Pernă pe umeri -->
           <rect x="94" y="42" width="44" height="9" rx="4" class="tev-eq-pad" />
           <ellipse cx="106" cy="30" rx="9" ry="9.5" class="tev-body" />
           <rect x="96" y="44" width="18" height="46" rx="7" class="tev-body" />
           <rect x="95" y="86" width="20" height="18" rx="4" class="tev-shorts" />
           <rect x="97" y="102" width="16" height="26" rx="6" class="tev-body" />
-          <!-- GAMBĂ ROȘU APRINS -->
           <rect x="99" y="126" width="12" height="24" rx="5" class="tev-body" />
           <path d="M99 126 C92 132, 92 142, 99 148 L104 146 L104 128 Z" class="tev-red" />
           <ellipse cx="108" cy="151" rx="10" ry="4" class="tev-shoe" />
         </g>
-        <line x1="28" y1="164" x2="192" y2="164" class="tev-eq-floor" />
       `;
-    }
-
-    // 14A. ÎNDREPTĂRI (DEADLIFT / RDL)
-    else if (s === "deadlift") {
+    } else if (s === "deadlift") {
       const isRdl = m === "rdl";
       content = `
-        <!-- Picioare fixe -->
         <path d="M92 104 L106 104 L104 134 L90 134 Z" class="tev-body" />
-        <!-- Femurali ROȘU -->
         <path d="M91 106 C86 114, 86 126, 91 133 L97 132 L97 107 Z" class="tev-red" />
         <rect x="93" y="132" width="11" height="30" rx="4" class="tev-body" />
         <ellipse cx="101" cy="162" rx="10" ry="4" class="tev-shoe" />
-
-        <!-- Trunchi care face hip-hinge cu bara -->
         <g transform="translate(98, 102)">
           <g class="a-hinge-torso">
             <rect x="-10" y="-12" width="22" height="18" rx="6" class="tev-shorts" />
             <ellipse cx="-8" cy="-4" rx="6.5" ry="7.5" class="${isRdl ? "tev-red" : "tev-red-sec"}" />
             <rect x="-9" y="-56" width="18" height="46" rx="7" class="tev-body" />
-            <!-- Lombari ROȘU -->
             <path d="M-9 -34 C-13 -24, -12 -14, -7 -10 L-2 -14 L-3 -34 Z" class="${isRdl ? "tev-red-sec" : "tev-red"}" />
             <ellipse cx="2" cy="-68" rx="9" ry="9.5" class="tev-body" />
-            <!-- Braț atârnând vertical spre bară -->
-            <g transform="translate(2, -46)">
-              <g class="a-hinge-arm">
-                <rect x="-4" y="0" width="8" height="52" rx="4" class="tev-body" />
-                <circle cx="0" cy="54" r="15" class="tev-eq-plate" />
-                <circle cx="0" cy="54" r="4.5" class="tev-accent" />
-              </g>
-            </g>
+            <g transform="translate(2, -46)"><g class="a-hinge-arm"><rect x="-4" y="0" width="8" height="52" rx="4" class="tev-body" /><circle cx="0" cy="54" r="15" class="tev-eq-plate" /><circle cx="0" cy="54" r="4.5" class="tev-accent" /></g></g>
           </g>
         </g>
-        <line x1="28" y1="164" x2="192" y2="164" class="tev-eq-floor" />
       `;
-    }
-
-    // 14B. EXTENSII LOMBARE (HYPEREXTENSIONS 45°)
-    else if (s === "hyperextension") {
+    } else if (s === "hyperextension") {
       content = `
-        <!-- Bancă lombari 45° -->
         <line x1="66" y1="162" x2="122" y2="98" stroke="#475569" stroke-width="8" stroke-linecap="round" />
         <rect x="98" y="96" width="24" height="12" rx="5" class="tev-eq-pad" />
         <rect x="60" y="148" width="18" height="8" rx="3" class="tev-eq-pad" />
-
-        <!-- Picioare fixate pe bancă -->
         <path d="M68 148 L104 106 L114 114 L78 156 Z" class="tev-body" />
         <path d="M98 100 L118 92 L124 106 L104 114 Z" class="tev-shorts" />
-
-        <!-- Trunchi care se ridică și coboară -->
         <g transform="translate(114, 98)">
           <g class="a-hyper-torso">
             <rect x="0" y="-9" width="44" height="17" rx="7" class="tev-body" />
-            <!-- Lombari ROȘU APRINS -->
             <path d="M4 -9 C14 -13, 24 -12, 30 -7 L28 0 L4 -1 Z" class="tev-red" />
             <ellipse cx="55" cy="-2" rx="9" ry="8.5" class="tev-body" />
             <path d="M36 4 L22 14 L32 -4" stroke="#94A3B8" stroke-width="6" stroke-linecap="round" fill="none" />
           </g>
         </g>
-        <line x1="28" y1="164" x2="192" y2="164" class="tev-eq-floor" />
       `;
-    }
-
-    // 14C. TRAGERI CU BRAȚELE DREPTE (STRAIGHT-ARM PULLDOWN)
-    else if (s === "straight_arm_pulldown") {
+    } else if (s === "straight_arm_pulldown") {
       content = `
         <rect x="166" y="16" width="11" height="148" rx="2" class="tev-eq-frame" />
         <circle cx="164" cy="28" r="6" class="tev-eq-plate" />
-
-        <!-- Atlet aplecat ușor spre scripete -->
         <ellipse cx="86" cy="48" rx="9" ry="9.5" class="tev-body" />
         <path d="M74 60 L92 64 L84 110 L66 106 Z" class="tev-body" />
-        <!-- Marele Dorsal ROȘU -->
         <path d="M72 68 C67 80, 67 96, 73 104 C80 100, 82 88, 80 74 Z" class="tev-red" />
         <rect x="65" y="104" width="22" height="16" rx="5" class="tev-shorts" />
         <rect x="68" y="118" width="14" height="44" rx="5" class="tev-body" />
         <ellipse cx="78" cy="162" rx="9" ry="4" class="tev-shoe" />
-
-        <!-- Braț drept care trage bara în arc de sus spre bazin -->
-        <g transform="translate(84, 68)">
-          <g class="a-sap-arm">
-            <rect x="-4" y="0" width="8" height="50" rx="4" class="tev-red-sec" />
-            <rect x="-5" y="47" width="12" height="5" rx="2" class="tev-accent" />
-            <line x1="2" y1="49" x2="80" y2="-40" class="tev-eq-cable" />
-          </g>
-        </g>
-        <line x1="28" y1="164" x2="192" y2="164" class="tev-eq-floor" />
+        <g transform="translate(84, 68)"><g class="a-sap-arm"><rect x="-4" y="0" width="8" height="50" rx="4" class="tev-red-sec" /><rect x="-5" y="47" width="12" height="5" rx="2" class="tev-accent" /><line x1="2" y1="49" x2="80" y2="-40" class="tev-eq-cable" /></g></g>
       `;
-    }
-
-    // 15A. ÎMPINS DEASUPRA CAPULUI (OHP / SHOULDER PRESS / GANTERE)
-    else if (s === "overhead_press") {
+    } else if (s === "overhead_press") {
       content = `
-        ${m !== "barbell" ? `
-          <rect x="92" y="60" width="36" height="54" rx="6" class="tev-eq-pad" />
-          <rect x="86" y="114" width="48" height="10" rx="4" class="tev-eq-pad" />
-        ` : ""}
-
+        ${m !== "barbell" ? `<rect x="92" y="60" width="36" height="54" rx="6" class="tev-eq-pad" /><rect x="86" y="114" width="48" height="10" rx="4" class="tev-eq-pad" />` : ""}
         <ellipse cx="110" cy="54" rx="9" ry="10" class="tev-body" />
         <path d="M90 70 C98 65, 122 65, 130 70 L125 114 L95 114 Z" class="tev-body" />
-        <!-- Umeri (Deltoizi ROȘU APRINS) -->
         <ellipse cx="89" cy="74" rx="8" ry="7" class="tev-red" />
         <ellipse cx="131" cy="74" rx="8" ry="7" class="tev-red" />
         <rect x="93" y="112" width="34" height="16" rx="4" class="tev-shorts" />
         <rect x="95" y="128" width="12" height="34" rx="5" class="tev-body" />
         <rect x="113" y="128" width="12" height="34" rx="5" class="tev-body" />
-
-        <!-- Brațe împingând în sus -->
-        <g transform="translate(88, 74)">
-          <g class="a-ohp-ua-l">
-            <rect x="-4.5" y="0" width="9" height="24" rx="4.5" class="tev-red-sec" />
-            <g transform="translate(0, 22)">
-              <g class="a-ohp-fa-l">
-                <rect x="-4" y="0" width="8" height="24" rx="4" class="tev-body" />
-              </g>
-            </g>
-          </g>
-        </g>
-        <g transform="translate(132, 74)">
-          <g class="a-ohp-ua-r">
-            <rect x="-4.5" y="0" width="9" height="24" rx="4.5" class="tev-red-sec" />
-            <g transform="translate(0, 22)">
-              <g class="a-ohp-fa-r">
-                <rect x="-4" y="0" width="8" height="24" rx="4" class="tev-body" />
-              </g>
-            </g>
-          </g>
-        </g>
-
-        <!-- Bară sau Gantere care urcă/coboară -->
-        <g class="a-ohp-bar">
-          ${m === "db" ? `
-            <rect x="54" y="48" width="22" height="8" rx="3" class="tev-eq-plate" />
-            <rect x="144" y="48" width="22" height="8" rx="3" class="tev-eq-plate" />
-            <rect x="62" y="50" width="6" height="4" class="tev-accent" />
-            <rect x="152" y="50" width="6" height="4" class="tev-accent" />
-          ` : `
-            <line x1="48" y1="52" x2="172" y2="52" class="tev-eq-bar" />
-            <rect x="50" y="42" width="7" height="20" rx="2" class="tev-eq-plate" />
-            <rect x="163" y="42" width="7" height="20" rx="2" class="tev-eq-plate" />
-            <rect x="58" y="47" width="3" height="10" class="tev-accent" />
-            <rect x="159" y="47" width="3" height="10" class="tev-accent" />
-          `}
-        </g>
-        <line x1="28" y1="164" x2="192" y2="164" class="tev-eq-floor" />
+        <g transform="translate(88, 74)"><g class="a-ohp-ua-l"><rect x="-4.5" y="0" width="9" height="24" rx="4.5" class="tev-red-sec" /><g transform="translate(0, 22)"><g class="a-ohp-fa-l"><rect x="-4" y="0" width="8" height="24" rx="4" class="tev-body" /></g></g></g></g>
+        <g transform="translate(132, 74)"><g class="a-ohp-ua-r"><rect x="-4.5" y="0" width="9" height="24" rx="4.5" class="tev-red-sec" /><g transform="translate(0, 22)"><g class="a-ohp-fa-r"><rect x="-4" y="0" width="8" height="24" rx="4" class="tev-body" /></g></g></g></g>
+        <g class="a-ohp-bar">${m === "db" ? `<rect x="54" y="48" width="22" height="8" rx="3" class="tev-eq-plate" /><rect x="144" y="48" width="22" height="8" rx="3" class="tev-eq-plate" /><rect x="62" y="50" width="6" height="4" class="tev-accent" /><rect x="152" y="50" width="6" height="4" class="tev-accent" />` : `<line x1="48" y1="52" x2="172" y2="52" class="tev-eq-bar" /><rect x="50" y="42" width="7" height="20" rx="2" class="tev-eq-plate" /><rect x="163" y="42" width="7" height="20" rx="2" class="tev-eq-plate" /><rect x="58" y="47" width="3" height="10" class="tev-accent" /><rect x="159" y="47" width="3" height="10" class="tev-accent" />`}</g>
       `;
-    }
-
-    // 15B. RIDICĂRI LATERALE (GANTERE SAU CABLU DE JOS)
-    else if (s === "lateral_raise") {
+    } else if (s === "lateral_raise") {
       content = `
-        ${m === "cable" ? `
-          <rect x="30" y="20" width="10" height="144" rx="2" class="tev-eq-frame" />
-          <circle cx="42" cy="146" r="5.5" class="tev-eq-plate" />
-        ` : ""}
-
+        ${m === "cable" ? `<rect x="30" y="20" width="10" height="144" rx="2" class="tev-eq-frame" /><circle cx="42" cy="146" r="5.5" class="tev-eq-plate" />` : ""}
         <ellipse cx="110" cy="46" rx="9" ry="10" class="tev-body" />
         <path d="M90 62 C98 57, 122 57, 130 62 L125 108 L95 108 Z" class="tev-body" />
-        <!-- Deltoizi laterali ROȘU APRINS -->
         <ellipse cx="88" cy="67" rx="8" ry="7.5" class="tev-red" />
         <ellipse cx="132" cy="67" rx="8" ry="7.5" class="tev-red" />
         <path d="M94 106 L126 106 L128 124 L112 124 L110 116 L108 124 L92 124 Z" class="tev-shorts" />
         <rect x="94" y="124" width="12" height="38" rx="5" class="tev-body" />
         <rect x="114" y="124" width="12" height="38" rx="5" class="tev-body" />
-
-        <!-- Braț stâng -->
-        <g transform="translate(87, 67)">
-          <g class="${m === "cable" ? "" : "a-latr-l"}">
-            <rect x="-4" y="0" width="8" height="44" rx="4" class="tev-body" />
-            ${m !== "cable" ? `<rect x="-8" y="42" width="16" height="7" rx="2.5" class="tev-eq-plate" />` : ""}
-          </g>
-        </g>
-
-        <!-- Braț drept (la cablu sau gantere) -->
-        <g transform="translate(133, 67)">
-          <g class="a-latr-r">
-            <rect x="-4" y="0" width="8" height="44" rx="4" class="tev-body" />
-            ${m === "cable" ? `
-              <circle cx="0" cy="44" r="4" class="tev-accent" />
-              <line x1="0" y1="44" x2="-90" y2="78" class="tev-eq-cable" />
-            ` : `
-              <rect x="-8" y="42" width="16" height="7" rx="2.5" class="tev-eq-plate" />
-            `}
-          </g>
-        </g>
-        <line x1="24" y1="164" x2="196" y2="164" class="tev-eq-floor" />
+        <g transform="translate(87, 67)"><g class="${m === "cable" ? "" : "a-latr-l"}"><rect x="-4" y="0" width="8" height="44" rx="4" class="tev-body" />${m !== "cable" ? `<rect x="-8" y="42" width="16" height="7" rx="2.5" class="tev-eq-plate" />` : ""}</g></g>
+        <g transform="translate(133, 67)"><g class="a-latr-r"><rect x="-4" y="0" width="8" height="44" rx="4" class="tev-body" />${m === "cable" ? `<circle cx="0" cy="44" r="4" class="tev-accent" /><line x1="0" y1="44" x2="-90" y2="78" class="tev-eq-cable" />` : `<rect x="-8" y="42" width="16" height="7" rx="2.5" class="tev-eq-plate" />`}</g></g>
       `;
-    }
-
-    // 15C. RIDICĂRI FRONTALE
-    else if (s === "front_raise") {
+    } else if (s === "front_raise") {
       content = `
         <ellipse cx="94" cy="42" rx="9" ry="9.5" class="tev-body" />
         <rect x="85" y="54" width="18" height="48" rx="7" class="tev-body" />
-        <!-- Deltoid anterior ROȘU -->
         <ellipse cx="99" cy="61" rx="8" ry="7.5" class="tev-red" />
         <rect x="84" y="98" width="20" height="18" rx="5" class="tev-shorts" />
         <rect x="87" y="114" width="14" height="48" rx="5" class="tev-body" />
         <ellipse cx="97" cy="162" rx="9" ry="4" class="tev-shoe" />
-
-        <g transform="translate(96, 62)">
-          <g class="a-front-arm">
-            <rect x="-4" y="0" width="8.5" height="48" rx="4" class="tev-body" />
-            <circle cx="0" cy="50" r="8" class="tev-eq-plate" />
-            <circle cx="0" cy="50" r="2.5" class="tev-accent" />
-          </g>
-        </g>
-        <line x1="28" y1="164" x2="192" y2="164" class="tev-eq-floor" />
+        <g transform="translate(96, 62)"><g class="a-front-arm"><rect x="-4" y="0" width="8.5" height="48" rx="4" class="tev-body" /><circle cx="0" cy="50" r="8" class="tev-eq-plate" /><circle cx="0" cy="50" r="2.5" class="tev-accent" /></g></g>
       `;
-    }
-
-    // 15D. FACE PULLS & REAR DELT FLY
-    else if (s === "face_pull" || s === "rear_delt_fly") {
+    } else if (s === "face_pull" || s === "rear_delt_fly") {
       content = `
         <rect x="166" y="18" width="11" height="146" rx="2" class="tev-eq-frame" />
         <circle cx="164" cy="62" r="5.5" class="tev-eq-plate" />
-
         <ellipse cx="82" cy="46" rx="9" ry="9.5" class="tev-body" />
         <rect x="73" y="58" width="18" height="48" rx="7" class="tev-body" />
-        <!-- Deltoid posterior ROȘU -->
         <ellipse cx="76" cy="65" rx="8" ry="7" class="tev-red" />
         <rect x="72" y="102" width="20" height="18" rx="5" class="tev-shorts" />
         <rect x="75" y="118" width="14" height="44" rx="5" class="tev-body" />
         <ellipse cx="85" cy="162" rx="9" ry="4" class="tev-shoe" />
-
-        <g transform="translate(84, 65)">
-          <g class="a-face-ua">
-            <rect x="-4.5" y="0" width="9" height="28" rx="4.5" class="tev-body" />
-            <g transform="translate(0, 26)">
-              <g class="a-face-fa">
-                <rect x="-4" y="0" width="28" height="8" rx="4" class="tev-red-sec" />
-                <circle cx="26" cy="4" r="4" class="tev-accent" />
-                <line x1="28" y1="4" x2="82" y2="-4" class="tev-eq-cable" />
-              </g>
-            </g>
-          </g>
-        </g>
-        <line x1="28" y1="164" x2="192" y2="164" class="tev-eq-floor" />
+        <g transform="translate(84, 65)"><g class="a-face-ua"><rect x="-4.5" y="0" width="9" height="28" rx="4.5" class="tev-body" /><g transform="translate(0, 26)"><g class="a-face-fa"><rect x="-4" y="0" width="28" height="8" rx="4" class="tev-red-sec" /><circle cx="26" cy="4" r="4" class="tev-accent" /><line x1="28" y1="4" x2="82" y2="-4" class="tev-eq-cable" /></g></g></g></g>
       `;
-    }
-
-    // 16A. FLEXII BICEPS (BARĂ Z / CIOCAN)
-    else if (s === "bicep_curl") {
+    } else if (s === "bicep_curl") {
       content = `
         <ellipse cx="96" cy="42" rx="9" ry="9.5" class="tev-body" />
         <rect x="87" y="54" width="18" height="48" rx="7" class="tev-body" />
         <rect x="86" y="98" width="20" height="18" rx="5" class="tev-shorts" />
         <rect x="89" y="114" width="14" height="48" rx="5" class="tev-body" />
         <ellipse cx="99" cy="162" rx="9" ry="4" class="tev-shoe" />
-
-        <!-- Braț superior lipit de trunchi cu BICEPS ROȘU -->
         <rect x="92" y="60" width="11" height="28" rx="5" class="tev-body" />
         <path d="M98 64 C105 68, 106 79, 101 86 L96 84 L96 65 Z" class="tev-red" />
-
-        <!-- Antebraț care flexează bara/gantera -->
-        <g transform="translate(98, 86)">
-          <g class="a-curl-fa">
-            <rect x="-4" y="0" width="8.5" height="28" rx="4" class="${isFore ? "tev-red" : "tev-red-sec"}" />
-            ${m === "hammer" ? `
-              <rect x="-7" y="23" width="14" height="10" rx="3" class="tev-eq-plate" />
-              <rect x="-2" y="26" width="4" height="4" class="tev-accent" />
-            ` : `
-              <circle cx="0" cy="28" r="10" class="tev-eq-plate" />
-              <circle cx="0" cy="28" r="3" class="tev-accent" />
-            `}
-          </g>
-        </g>
-        <line x1="28" y1="164" x2="192" y2="164" class="tev-eq-floor" />
+        <g transform="translate(98, 86)"><g class="a-curl-fa"><rect x="-4" y="0" width="8.5" height="28" rx="4" class="${isFore ? "tev-red" : "tev-red-sec"}" />${m === "hammer" ? `<rect x="-7" y="23" width="14" height="10" rx="3" class="tev-eq-plate" /><rect x="-2" y="26" width="4" height="4" class="tev-accent" />` : `<circle cx="0" cy="28" r="10" class="tev-eq-plate" /><circle cx="0" cy="28" r="3" class="tev-accent" />`}</g></g>
       `;
-    }
-
-    // 16B. PREACHER CURL / BANCA SCOTT
-    else if (s === "preacher_curl") {
+    } else if (s === "preacher_curl") {
       content = `
-        <!-- Bancă Scott / Aparat Preacher -->
         <rect x="64" y="116" width="34" height="10" rx="4" class="tev-eq-pad" />
         <rect x="76" y="126" width="8" height="38" class="tev-eq-frame" />
         <path d="M104 72 L134 108 L125 115 L95 79 Z" class="tev-eq-pad" />
         <rect x="116" y="106" width="8" height="58" class="tev-eq-frame" />
-
-        <!-- Atlet așezat -->
         <ellipse cx="86" cy="54" rx="9" ry="9.5" class="tev-body" />
         <path d="M74 66 L94 66 L96 112 L74 112 Z" class="tev-body" />
         <rect x="74" y="104" width="26" height="14" rx="4" class="tev-shorts" />
         <rect x="90" y="114" width="12" height="48" rx="5" class="tev-body" />
         <ellipse cx="98" cy="162" rx="9" ry="4" class="tev-shoe" />
-
-        <!-- Braț sprijinit pe perna înclinată + BICEPS ROȘU -->
         <path d="M92 68 L118 90 L111 98 L85 76 Z" class="tev-body" />
         <path d="M97 70 C106 72, 114 78, 116 86 L108 90 L94 78 Z" class="tev-red" />
-
-        <g transform="translate(115, 92)">
-          <g class="a-preach-fa">
-            <rect x="-4" y="0" width="8" height="28" rx="4" class="tev-red-sec" />
-            <circle cx="0" cy="28" r="9" class="tev-eq-plate" />
-            <circle cx="0" cy="28" r="3" class="tev-accent" />
-          </g>
-        </g>
-        <line x1="28" y1="164" x2="192" y2="164" class="tev-eq-floor" />
+        <g transform="translate(115, 92)"><g class="a-preach-fa"><rect x="-4" y="0" width="8" height="28" rx="4" class="tev-red-sec" /><circle cx="0" cy="28" r="9" class="tev-eq-plate" /><circle cx="0" cy="28" r="3" class="tev-accent" /></g></g>
       `;
-    }
-
-    // 16C. TRICEPS PUSHDOWN (SCRIPETE SUS)
-    else if (s === "tricep_pushdown") {
+    } else if (s === "tricep_pushdown") {
       content = `
         <rect x="158" y="16" width="11" height="148" rx="2" class="tev-eq-frame" />
         <circle cx="156" cy="28" r="5.5" class="tev-eq-plate" />
-
         <ellipse cx="90" cy="44" rx="9" ry="9.5" class="tev-body" />
         <rect x="81" y="56" width="18" height="48" rx="7" class="tev-body" />
         <rect x="80" y="100" width="20" height="18" rx="5" class="tev-shorts" />
         <rect x="83" y="116" width="14" height="46" rx="5" class="tev-body" />
         <ellipse cx="93" cy="162" rx="9" ry="4" class="tev-shoe" />
-
-        <!-- Braț superior fix + TRICEPS ROȘU APRINS -->
         <rect x="87" y="62" width="11" height="28" rx="5" class="tev-body" />
         <path d="M87 65 C81 70, 81 81, 86 87 L92 86 L92 66 Z" class="tev-red" />
-
-        <!-- Antebraț împingând sfoara/bara în jos -->
-        <g transform="translate(93, 88)">
-          <g class="a-tri-down">
-            <rect x="-4" y="0" width="8" height="28" rx="4" class="tev-body" />
-            <circle cx="0" cy="28" r="4" class="tev-accent" />
-            <line x1="0" y1="28" x2="62" y2="-60" class="tev-eq-cable" />
-          </g>
-        </g>
-        <line x1="28" y1="164" x2="192" y2="164" class="tev-eq-floor" />
+        <g transform="translate(93, 88)"><g class="a-tri-down"><rect x="-4" y="0" width="8" height="28" rx="4" class="tev-body" /><circle cx="0" cy="28" r="4" class="tev-accent" /><line x1="0" y1="28" x2="62" y2="-60" class="tev-eq-cable" /></g></g>
       `;
-    }
-
-    // 16D. EXTENSII TRICEPS DEASUPRA CAPULUI LA CABLU
-    else if (s === "overhead_tricep_ext") {
+    } else if (s === "overhead_tricep_ext") {
       content = `
         <rect x="44" y="18" width="11" height="146" rx="2" class="tev-eq-frame" />
         <circle cx="57" cy="64" r="5.5" class="tev-eq-plate" />
-
         <ellipse cx="118" cy="50" rx="9" ry="9.5" class="tev-body" />
         <path d="M104 62 L122 66 L112 110 L94 106 Z" class="tev-body" />
         <rect x="93" y="104" width="22" height="16" rx="5" class="tev-shorts" />
         <rect x="96" y="118" width="14" height="44" rx="5" class="tev-body" />
         <ellipse cx="106" cy="162" rx="9" ry="4" class="tev-shoe" />
-
-        <!-- Braț ridicat pe lângă cap + TRICEPS CAP LUNG ROȘU -->
         <path d="M106 66 L124 38 L133 44 L115 72 Z" class="tev-body" />
         <path d="M106 64 C104 54, 110 44, 119 40 L124 46 L112 66 Z" class="tev-red" />
-
-        <g transform="translate(126, 42)">
-          <g class="a-tri-over">
-            <rect x="-4" y="-28" width="8" height="28" rx="4" class="tev-body" />
-            <circle cx="0" cy="-28" r="4" class="tev-accent" />
-            <line x1="0" y1="-28" x2="-68" y2="22" class="tev-eq-cable" />
-          </g>
-        </g>
-        <line x1="28" y1="164" x2="192" y2="164" class="tev-eq-floor" />
+        <g transform="translate(126, 42)"><g class="a-tri-over"><rect x="-4" y="-28" width="8" height="28" rx="4" class="tev-body" /><circle cx="0" cy="-28" r="4" class="tev-accent" /><line x1="0" y1="-28" x2="-68" y2="22" class="tev-eq-cable" /></g></g>
       `;
-    }
-
-    // 16E. SKULLCRUSHERS (EXTENSII DIN CULCAT CU BARA Z)
-    else {
+    } else {
       content = `
         <rect x="52" y="114" width="104" height="11" rx="4" class="tev-eq-pad" />
         <rect x="68" y="125" width="8" height="39" class="tev-eq-frame" />
         <rect x="136" y="125" width="8" height="39" class="tev-eq-frame" />
-
         <ellipse cx="64" cy="105" rx="9" ry="8.5" class="tev-body" />
         <path d="M74 100 L122 102 L122 114 L74 114 Z" class="tev-body" />
         <rect x="118" y="102" width="24" height="13" rx="4" class="tev-shorts" />
         <path d="M138 106 L168 122 L163 132 L134 116 Z" class="tev-body" />
         <path d="M161 124 L165 162 L155 162 L152 126 Z" class="tev-body" />
-
-        <!-- Braț vertical + TRICEPS ROȘU -->
         <rect x="82" y="74" width="11" height="30" rx="5" class="tev-body" />
         <path d="M82 77 C76 82, 76 93, 81 100 L87 98 L87 78 Z" class="tev-red" />
-
-        <!-- Antebraț coborând bara spre frunte și extinzând sus -->
-        <g transform="translate(88, 76)">
-          <g class="a-skull-fa">
-            <rect x="-4" y="-28" width="8" height="28" rx="4" class="tev-body" />
-            <circle cx="0" cy="-29" r="9" class="tev-eq-plate" />
-            <circle cx="0" cy="-29" r="3" class="tev-accent" />
-          </g>
-        </g>
-        <line x1="28" y1="164" x2="192" y2="164" class="tev-eq-floor" />
+        <g transform="translate(88, 76)"><g class="a-skull-fa"><rect x="-4" y="-28" width="8" height="28" rx="4" class="tev-body" /><circle cx="0" cy="-29" r="9" class="tev-eq-plate" /><circle cx="0" cy="-29" r="3" class="tev-accent" /></g></g>
       `;
     }
 
-    return `<svg class="tev-scene-svg" viewBox="0 0 220 176" role="img" aria-label="${spec.label || "Execuție exercițiu"}">${content}</svg>`;
+    return `
+      <svg class="tev-scene-svg" viewBox="0 0 220 176" role="img" aria-label="${spec.label || "Execuție exercițiu"}">
+        <!-- Atmosferă Studio & Umbră de Podea -->
+        <rect x="0" y="0" width="220" height="176" fill="url(#tev-studio-spot)" />
+        <ellipse cx="110" cy="164" rx="76" ry="7.5" fill="url(#tev-floor-shadow)" />
+        <line x1="22" y1="164" x2="198" y2="164" class="tev-eq-floor" />
+        ${buildMotionCueSVG(spec.dir)}
+        ${content}
+      </svg>
+    `;
   }
 
   // --------------------------------------------------------------------------
-  // 6. HARTA ANATOMICĂ COMPLETĂ (FAȚĂ + SPATE) PENTRU COMUTATORUL DIN DETALII
+  // 6. HARTA ANATOMICĂ COMPLETĂ FAȚĂ + SPATE (CU STRIAȚII MUSCULARE)
   // --------------------------------------------------------------------------
   const SIL = `M 100 13 C 110 13,116 21,116 32 C 116 42,111 49,107 53 L 108 63 C 118 67,132 71,145 76 C 156 81,161 93,160 109 C 163 126,166 144,166 158 C 172 175,177 195,180 214 C 184 224,185 235,180 242 C 175 246,170 242,168 234 L 166 220 C 160 202,153 182,148 164 C 145 150,143 135,139 120 C 138 136,132 156,128 176 C 127 186,133 196,135 212 C 139 236,137 268,131 298 C 130 305,131 312,133 322 C 136 338,133 360,126 382 C 126 390,132 398,133 404 C 133 409,123 411,114 409 C 109 408,108 402,110 392 L 112 380 C 108 358,107 334,110 310 C 108 296,105 266,102 224 C 101 218,99 218,98 224 C 95 266,92 296,90 310 C 93 334,92 358,88 380 L 90 392 C 92 402,91 408,86 409 C 77 411,67 409,67 404 C 68 398,74 390,74 382 C 67 360,64 338,67 322 C 69 312,70 305,69 298 C 63 268,61 236,65 212 C 67 196,73 186,72 176 C 68 156,62 136,61 120 C 57 135,55 150,52 164 C 47 182,40 202,34 220 L 32 234 C 30 242,25 246,20 242 C 15 235,16 224,20 214 C 23 195,28 175,34 158 C 34 144,37 126,40 109 C 39 93,44 81,55 76 C 68 71,82 67,92 63 L 93 53 C 89 49,84 42,84 32 C 84 21,90 13,100 13 Z`;
 
-  function buildFullAnatomyDualHTML(anatomy) {
+  function buildFullAnatomyDualHTML(anatomy, showLabels = true) {
     const pSet = new Set(anatomy?.primary || []);
     const sSet = new Set(anatomy?.secondary || []);
-    const mc = (id) => pSet.has(id) ? "tev-muscle is-primary" : sSet.has(id) ? "tev-muscle is-secondary" : "tev-muscle";
+    const mc = (id) => (pSet.has(id) ? "tev-muscle is-primary" : sSet.has(id) ? "tev-muscle is-secondary" : "tev-muscle");
 
     return `
       <div class="tev-figures-dual">
@@ -1941,7 +1302,7 @@
             <path class="${mc("calves_front")}" d="M71 316 C67 332,69 356,76 376 C81 378,86 374,87 362 C89 344,88 326,84 316 Z" />
             <path class="${mc("calves_front")}" d="M129 316 C133 332,131 356,124 376 C119 378,114 374,113 362 C111 344,112 326,116 316 Z" />
           </svg>
-          <span class="tev-view-caption">Față</span>
+          ${showLabels ? `<span class="tev-view-caption">Față</span>` : ""}
         </div>
         <div class="tev-fig-col">
           <svg class="tev-svg-map" viewBox="0 0 200 420">
@@ -1965,15 +1326,51 @@
             <path class="${mc("calves")}" d="M71 315 C66 328,67 347,74 363 C77 368,82 368,85 362 C90 347,91 330,86 316 Z" />
             <path class="${mc("calves")}" d="M129 315 C134 328,133 347,126 363 C123 368,118 368,115 362 C110 347,109 330,114 316 Z" />
           </svg>
-          <span class="tev-view-caption">Spate</span>
+          ${showLabels ? `<span class="tev-view-caption">Spate</span>` : ""}
         </div>
       </div>
     `;
   }
 
   // --------------------------------------------------------------------------
-  // 7. ASAMBLARE WIDGET & ÎNLOCUIRE AUTOMATĂ ÎN TOATĂ APLICAȚIA
+  // 7. ASAMBLARE WIDGET + COMUTATOR GLOBAL ÎN BIBLIOTECA EXERCIȚII
   // --------------------------------------------------------------------------
+  function populateCardStage(wrap, ex, variant) {
+    const spec = getExerciseSpec(ex);
+    const realUrl = getCustomRealMediaUrl(ex);
+    wrap.classList.remove("tev-paused");
+
+    if (realUrl) {
+      wrap.innerHTML = `<img class="tev-real-media" src="${realUrl}" alt="${ex?.name || ""}" loading="lazy" />`;
+      return;
+    }
+
+    if (variant === "card" && libraryVisualMode === "anatomy") {
+      wrap.innerHTML = `
+        ${buildFullAnatomyDualHTML(spec.anatomy, true)}
+        <span class="tev-target-tag"><span class="tev-target-dot"></span>${spec.label}</span>
+      `;
+      return;
+    }
+
+    wrap.innerHTML = `
+      ${buildExerciseSceneSVG(spec)}
+      ${variant === "card" ? `
+        <span class="tev-target-tag"><span class="tev-target-dot"></span>${spec.label}</span>
+        <button type="button" class="tev-pause-btn" data-tev-pause="true" title="Pauză / Redare">||</button>
+      ` : ""}
+    `;
+
+    const pauseBtn = wrap.querySelector('[data-tev-pause="true"]');
+    if (pauseBtn) {
+      pauseBtn.onclick = (e) => {
+        e.stopPropagation();
+        const isPaused = wrap.classList.toggle("tev-paused");
+        pauseBtn.textContent = isPaused ? "▶" : "||";
+      };
+    }
+  }
+
   function buildVisualWidget(ex, variant) {
     const spec = getExerciseSpec(ex);
     const realUrl = getCustomRealMediaUrl(ex);
@@ -1981,6 +1378,8 @@
     const wrap = document.createElement("div");
     wrap.className = `tev-stage tev-${variant}-stage`;
     wrap.dataset.tevUpgraded = "true";
+    wrap.dataset.tevExId = ex?.id || "";
+    wrap.dataset.tevVariant = variant;
 
     if (variant === "thumb") {
       if (realUrl) {
@@ -1992,7 +1391,7 @@
     }
 
     if (variant === "detail") {
-      let viewMode = realUrl ? "real" : "scene"; // "scene" | "anatomy" | "real"
+      let viewMode = realUrl ? "real" : libraryVisualMode === "anatomy" ? "anatomy" : "scene";
       let paused = false;
 
       const renderDetail = () => {
@@ -2005,7 +1404,7 @@
         } else if (viewMode === "anatomy") {
           wrap.innerHTML = `
             <button type="button" class="tev-mode-switch" data-tev-toggle="true">▶ Execuție Aparat</button>
-            ${buildFullAnatomyDualHTML(spec.anatomy)}
+            ${buildFullAnatomyDualHTML(spec.anatomy, true)}
             <span class="tev-target-tag"><span class="tev-target-dot"></span>${spec.label}</span>
           `;
         } else {
@@ -2041,30 +1440,54 @@
       return wrap;
     }
 
-    // Card din Biblioteca Exerciții sau Modal Picker
-    if (realUrl) {
-      wrap.innerHTML = `<img class="tev-real-media" src="${realUrl}" alt="${ex?.name || ""}" loading="lazy" />`;
-      return wrap;
+    populateCardStage(wrap, ex, variant);
+    return wrap;
+  }
+
+  function refreshAllLibraryCards() {
+    document.querySelectorAll('.tev-stage[data-tev-variant="card"]').forEach((wrap) => {
+      const ex = findExerciseByAltOrId(wrap.dataset.tevExId);
+      if (ex) populateCardStage(wrap, ex, "card");
+    });
+  }
+
+  function injectLibraryViewToggle() {
+    if (typeof state === "undefined" || state.activeTab !== "exercises") return;
+    const headerCard = document.querySelector("main section.card-clean");
+    if (!headerCard) return;
+
+    let toggle = document.getElementById("tev-library-mode-toggle");
+    if (!toggle) {
+      toggle = document.createElement("div");
+      toggle.id = "tev-library-mode-toggle";
+      toggle.className = "tev-lib-toggle";
+      toggle.setAttribute("role", "tablist");
+      toggle.setAttribute("aria-label", "Mod vizualizare exerciții");
+
+      const addBtn = headerCard.querySelector("button.btn-primary");
+      if (addBtn && addBtn.parentElement) {
+        const rightWrap = document.createElement("div");
+        rightWrap.style.cssText = "display:flex;align-items:center;flex-wrap:wrap;gap:10px;";
+        addBtn.parentElement.insertBefore(rightWrap, addBtn);
+        rightWrap.appendChild(toggle);
+        rightWrap.appendChild(addBtn);
+      } else {
+        headerCard.appendChild(toggle);
+      }
     }
 
-    wrap.innerHTML = `
-      ${buildExerciseSceneSVG(spec)}
-      ${variant === "card" ? `
-        <span class="tev-target-tag"><span class="tev-target-dot"></span>${spec.label}</span>
-        <button type="button" class="tev-pause-btn" data-tev-pause="true" title="Pauză / Redare">||</button>
-      ` : ""}
+    toggle.innerHTML = `
+      <button type="button" class="tev-lib-toggle-btn ${libraryVisualMode === "scene" ? "active" : ""}" data-tev-lib="scene">▶ Execuție</button>
+      <button type="button" class="tev-lib-toggle-btn ${libraryVisualMode === "anatomy" ? "active" : ""}" data-tev-lib="anatomy">🔴 Anatomie</button>
     `;
 
-    const pauseBtn = wrap.querySelector('[data-tev-pause="true"]');
-    if (pauseBtn) {
-      pauseBtn.onclick = (e) => {
-        e.stopPropagation();
-        const isPaused = wrap.classList.toggle("tev-paused");
-        pauseBtn.textContent = isPaused ? "▶" : "||";
+    toggle.querySelectorAll("[data-tev-lib]").forEach((btn) => {
+      btn.onclick = () => {
+        libraryVisualMode = btn.dataset.tevLib;
+        injectLibraryViewToggle();
+        refreshAllLibraryCards();
       };
-    }
-
-    return wrap;
+    });
   }
 
   function detectVariantForImg(img) {
@@ -2079,6 +1502,7 @@
   function upgradeAllExerciseVisuals() {
     ensureSharedSvgDefs();
     injectStyles();
+    injectLibraryViewToggle();
 
     const imgs = document.querySelectorAll("img");
     for (const img of imgs) {
@@ -2087,7 +1511,7 @@
       }
       const variant = detectVariantForImg(img);
       if (!variant) continue;
-      const ex = findExerciseByAlt(img.getAttribute("alt") || "");
+      const ex = findExerciseByAltOrId(img.getAttribute("alt") || "");
       if (!ex) continue;
       img.replaceWith(buildVisualWidget(ex, variant));
     }

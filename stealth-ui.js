@@ -1,9 +1,13 @@
 // ============================================================================
-// TITANLIFT — PASUL 2: DESIGN STEALTH OLED 2.0
-// (Siluetă Umană în Duel 1v1, Istoric Compact în Profil, Bottom Sheets iOS,
-//  Protecție suprapunere Cronometru Pauză & Inele Circulare SVG de Progres)
+// TITANLIFT — STEALTH OLED 4.0 (FLAGSHIP EDITION)
+// Materialitate OLED + Micro-textură mată, Portocaliu Semnal calibrat unitar,
+// Iconițe vectoriale SVG în locul emoji-urilor, Floating Glass Dock iOS,
+// Curbe Bezier smooth pe grafice, Header adaptiv la scroll, Siluetă Umană în
+// Duel 1v1, Istoric Compact în Profil, Bottom Sheets iOS & Activity Rings.
 // ============================================================================
 (() => {
+  let lastAnimatedTab = null;
+
   function esc(str) {
     return String(str === null || str === undefined ? "" : str)
       .replace(/&/g, "&amp;")
@@ -38,33 +42,349 @@
   }
 
   // --------------------------------------------------------------------------
-  // 1. STILURI STEALTH OLED 2.0 (GLASS RIM, BOTTOM SHEETS, RINGS, COMPACT LIST)
+  // 1. ATMOSFERĂ OLED UNITARĂ (GLOW PORTOCALIU CALIBRAT + MICRO-TEXTURĂ MATĂ)
+  // --------------------------------------------------------------------------
+  function ensureAmbientLayers() {
+    if (!document.getElementById("tsui-ambient-glow")) {
+      const glow = document.createElement("div");
+      glow.id = "tsui-ambient-glow";
+      glow.setAttribute("aria-hidden", "true");
+      document.body.prepend(glow);
+    }
+    if (!document.getElementById("tsui-oled-grain")) {
+      const grain = document.createElement("div");
+      grain.id = "tsui-oled-grain";
+      grain.setAttribute("aria-hidden", "true");
+      document.body.prepend(grain);
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // 2. STILURI STEALTH OLED 4.0 (FLAGSHIP)
   // --------------------------------------------------------------------------
   function injectStealthStyles() {
-    if (document.getElementById("tsui-stealth-styles")) return;
+    if (document.getElementById("tsui-stealth-styles-v4")) return;
+    const old = document.getElementById("tsui-stealth-styles");
+    if (old) old.remove();
+
     const style = document.createElement("style");
-    style.id = "tsui-stealth-styles";
+    style.id = "tsui-stealth-styles-v4";
     style.textContent = `
-      /* Finisaj OLED subtil: muchie superioară fină pe carduri + adâncime curată */
-      .card-clean,
-      .surface-card,
-      .hero-radial-card {
-        box-shadow:
-          inset 0 1px 0 rgba(255, 255, 255, 0.065),
-          0 12px 32px -18px rgba(0, 0, 0, 0.85);
+      :root {
+        --tl-oled: #050507;
+        --tl-surface: rgba(16, 16, 21, 0.9);
+        --tl-surface-recessed: #0B0B0F;
+        --tl-orange: #FF4D00;
+        --tl-orange-bright: #FF6B24;
+        --tl-copper: #FF8A4C;
+        --tl-rim: rgba(255, 255, 255, 0.085);
+        --tl-border: rgba(255, 255, 255, 0.065);
       }
 
-      /* Glisare lină a pastilelor Cloud/Duel ca să nu se suprapună peste cronometrul de pauză */
+      body {
+        background-color: var(--tl-oled) !important;
+      }
+
+      #app > .min-h-screen {
+        background-color: transparent !important;
+        position: relative;
+        z-index: 1;
+      }
+
+      /* Lumină ambientală unitară (Semnătură Portocaliu + Obsidian pe toate tab-urile) */
+      #tsui-ambient-glow {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 460px;
+        pointer-events: none;
+        z-index: 0;
+        background:
+          radial-gradient(ellipse 75% 48% at 50% -8%, rgba(255, 77, 0, 0.16) 0%, rgba(255, 106, 26, 0.045) 45%, transparent 76%),
+          radial-gradient(ellipse 42% 30% at 88% 4%, rgba(255, 138, 76, 0.07) 0%, transparent 70%);
+        transition: opacity 320ms ease;
+      }
+
+      body[data-titan-tab="tracker"] #tsui-ambient-glow {
+        opacity: 0.82;
+      }
+      body[data-titan-tab="studio"] #tsui-ambient-glow {
+        opacity: 0.72;
+      }
+
+      /* Micro-textură OLED mată (reduce banding-ul pe ecrane AMOLED/OLED) */
+      #tsui-oled-grain {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 0;
+        opacity: 0.026;
+        background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+        background-repeat: repeat;
+        background-size: 180px 180px;
+      }
+
+      /* Container principal aerisit */
+      main.max-w-6xl {
+        max-width: 1080px !important;
+        padding-left: 16px !important;
+        padding-right: 16px !important;
+        padding-top: 20px !important;
+      }
+      @media (min-width: 768px) {
+        main.max-w-6xl {
+          padding-left: 24px !important;
+          padding-right: 24px !important;
+          padding-top: 28px !important;
+        }
+      }
+
+      /* Ritm vertical curat între secțiuni */
+      main > .space-y-6 > :not([hidden]) ~ :not([hidden]),
+      main > .space-y-5 > :not([hidden]) ~ :not([hidden]) {
+        margin-top: 22px !important;
+      }
+      @media (min-width: 768px) {
+        main > .space-y-6 > :not([hidden]) ~ :not([hidden]),
+        main > .space-y-5 > :not([hidden]) ~ :not([hidden]) {
+          margin-top: 26px !important;
+        }
+      }
+
+      /* Animație subtilă doar la schimbarea reală de tab */
+      @keyframes tsuiTabEnter {
+        from { opacity: 0.25; transform: translate3d(0, 8px, 0); }
+        to   { opacity: 1; transform: translate3d(0, 0, 0); }
+      }
+      main.tsui-tab-enter {
+        animation: tsuiTabEnter 210ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      /* ======================================================================
+         MATERIALITATE OLED: 3 NIVELE DE ADÂNCIME & MACHINED GLASS RIM
+         ====================================================================== */
+      /* Nivel 2: Carduri standard (aluminiu anodizat + muchie de lumină sus) */
+      .card-clean,
+      .surface-card,
+      .anatomy-card,
+      .thc-vol-card,
+      .twt-card,
+      .smart-prop-section {
+        background:
+          linear-gradient(180deg, rgba(255, 255, 255, 0.028) 0%, rgba(255, 255, 255, 0) 36%),
+          var(--tl-surface) !important;
+        border: 1px solid var(--tl-border) !important;
+        border-top-color: rgba(255, 255, 255, 0.11) !important;
+        border-radius: 24px !important;
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.075),
+          0 18px 42px -24px rgba(0, 0, 0, 0.94) !important;
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+      }
+
+      /* Nivel 1 (Cel mai proeminent): Hero Card cu reflexie caldă de portocaliu sus */
+      .hero-radial-card {
+        background:
+          radial-gradient(ellipse 85% 75% at 94% -4%, rgba(255, 77, 0, 0.17) 0%, rgba(255, 77, 0, 0.04) 44%, transparent 74%),
+          linear-gradient(180deg, rgba(255, 130, 70, 0.06) 0%, rgba(16, 16, 22, 0.94) 38%, rgba(12, 12, 16, 0.96) 100%) !important;
+        border: 1px solid rgba(255, 255, 255, 0.08) !important;
+        border-top-color: rgba(255, 138, 76, 0.34) !important;
+        border-radius: 26px !important;
+        box-shadow:
+          inset 0 1px 0 rgba(255, 160, 110, 0.22),
+          0 22px 48px -22px rgba(0, 0, 0, 0.95),
+          0 0 36px -18px rgba(255, 77, 0, 0.25) !important;
+      }
+
+      /* Nivel 3: Casete interioare / lăcașuri adâncite */
+      .thc-kpi,
+      .thc-group-row,
+      .twt-kpi,
+      .twt-form-row,
+      .twt-chart-box,
+      .twp-live-cell,
+      .smart-prop-card,
+      .workout-pr-bar,
+      .tsui-xp-strip,
+      .tsui-nutri-rings-box,
+      .tsui-journal-card {
+        background-color: rgba(11, 11, 15, 0.78) !important;
+        border-color: rgba(255, 255, 255, 0.06) !important;
+        box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.52) !important;
+      }
+
+      .card-divider {
+        border-top: 1px solid rgba(255, 255, 255, 0.055) !important;
+      }
+
+      /* Tipografie sculpturală pe cifrele principale */
+      .hero-radial-card .font-display {
+        letter-spacing: 0.015em;
+      }
+
+      /* ======================================================================
+         HEADER ADAPTIV LA SCROLL & FLOATING GLASS DOCK PE MOBIL (iOS STYLE)
+         ====================================================================== */
+      .ios-glass-header {
+        background: rgba(5, 5, 7, 0.42) !important;
+        border-bottom: 1px solid transparent !important;
+        backdrop-filter: blur(14px) !important;
+        -webkit-backdrop-filter: blur(14px) !important;
+        transition: background-color 220ms ease, border-color 220ms ease, box-shadow 220ms ease !important;
+      }
+      body.tsui-scrolled .ios-glass-header {
+        background: rgba(7, 7, 10, 0.84) !important;
+        border-bottom-color: rgba(255, 255, 255, 0.075) !important;
+        box-shadow: 0 10px 30px -14px rgba(0, 0, 0, 0.9) !important;
+        backdrop-filter: blur(24px) saturate(160%) !important;
+        -webkit-backdrop-filter: blur(24px) saturate(160%) !important;
+      }
+
+      /* Floating Glass Dock: păstrează nav-ul ancorat jos (rect.bottom == innerHeight
+         pentru compatibilitate cu swipe-ul din cloud.js), iar containerul intern devine
+         o insulă plutitoare din sticlă fumurie. */
+      @media (max-width: 1023px) {
+        nav.ios-glass-tabbar,
+        nav.ios-glass-tabbar[data-titan-bottom-nav="true"] {
+          background: linear-gradient(180deg, rgba(5, 5, 7, 0) 0%, rgba(5, 5, 7, 0.72) 48%, rgba(5, 5, 7, 0.96) 100%) !important;
+          border-top: none !important;
+          backdrop-filter: none !important;
+          -webkit-backdrop-filter: none !important;
+          padding: 4px 10px calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+          box-shadow: none !important;
+        }
+
+        nav.ios-glass-tabbar > div {
+          background: rgba(18, 18, 24, 0.88) !important;
+          border: 1px solid rgba(255, 255, 255, 0.095) !important;
+          border-top-color: rgba(255, 255, 255, 0.15) !important;
+          border-radius: 22px !important;
+          padding: 6px 4px !important;
+          backdrop-filter: blur(24px) saturate(165%) !important;
+          -webkit-backdrop-filter: blur(24px) saturate(165%) !important;
+          box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, 0.1),
+            0 14px 36px rgba(0, 0, 0, 0.88) !important;
+        }
+
+        .ios-tab-btn {
+          border-radius: 15px;
+          padding: 5px 2px !important;
+          transition: color 180ms ease, background-color 180ms ease, transform 140ms ease !important;
+        }
+        .ios-tab-btn .tab-indicator {
+          display: none !important;
+        }
+        .ios-tab-btn.is-active {
+          background: radial-gradient(circle at 50% 42%, rgba(255, 77, 0, 0.18) 0%, rgba(255, 77, 0, 0.04) 75%) !important;
+          color: #FF5E1A !important;
+        }
+        .ios-tab-btn.is-active svg {
+          filter: drop-shadow(0 0 8px rgba(255, 77, 0, 0.68));
+        }
+      }
+
+      /* Input-uri & Butoane tactile premium */
+      .input-premium {
+        background-color: var(--tl-surface-recessed) !important;
+        border: 1px solid rgba(255, 255, 255, 0.08) !important;
+        border-radius: 14px !important;
+        box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.48) !important;
+        transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease !important;
+      }
+      .input-premium:focus {
+        background-color: #131319 !important;
+        border-color: rgba(255, 77, 0, 0.82) !important;
+        box-shadow:
+          inset 0 2px 5px rgba(0, 0, 0, 0.4),
+          0 0 0 3px rgba(255, 77, 0, 0.16) !important;
+      }
+
+      .btn-primary {
+        border-radius: 14px !important;
+        background-image: linear-gradient(180deg, #FF641F 0%, #E64500 100%) !important;
+        border-top: 1px solid rgba(255, 180, 140, 0.35) !important;
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.24),
+          0 10px 24px -10px rgba(255, 77, 0, 0.72) !important;
+      }
+      .btn-primary:hover {
+        filter: brightness(1.05);
+      }
+
+      .btn-secondary {
+        border-radius: 14px !important;
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.03) 100%) !important;
+        border-color: rgba(255, 255, 255, 0.085) !important;
+      }
+
+      /* Confirmare vizuală fină la bifarea seriei în Workout */
+      @keyframes tsuiSetFlash {
+        0%   { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.42); }
+        100% { box-shadow: 0 0 0 10px rgba(34, 197, 94, 0); }
+      }
+      .set-row-completed {
+        background: linear-gradient(90deg, rgba(34, 197, 94, 0.14) 0%, rgba(19, 34, 25, 0.78) 65%) !important;
+        border-color: rgba(34, 197, 94, 0.28) !important;
+        animation: tsuiSetFlash 420ms ease-out;
+      }
+
+      /* Grila de Exerciții stil Vitrină */
+      .exercises-grid {
+        gap: 14px !important;
+      }
+      @media (min-width: 768px) {
+        .exercises-grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+          gap: 18px !important;
+        }
+      }
+      .exercise-card {
+        border-radius: 22px !important;
+        background: linear-gradient(180deg, rgba(20, 20, 26, 0.94) 0%, rgba(13, 13, 17, 0.98) 100%) !important;
+        border: 1px solid rgba(255, 255, 255, 0.065) !important;
+        border-top-color: rgba(255, 255, 255, 0.11) !important;
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.065),
+          0 14px 32px -20px rgba(0, 0, 0, 0.9) !important;
+      }
+
+      /* Pastilele Cloud & Duel ultra-discrete și suple */
       #titan-floating-bar {
         transition: bottom 240ms cubic-bezier(0.22, 1, 0.36, 1), transform 220ms ease, opacity 200ms ease;
       }
+      #titan-cloud-pill,
+      #titan-duel-pill {
+        background: rgba(14, 14, 20, 0.78) !important;
+        border: 1px solid rgba(255, 255, 255, 0.1) !important;
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.1),
+          0 8px 22px rgba(0, 0, 0, 0.65) !important;
+        backdrop-filter: blur(18px) !important;
+        -webkit-backdrop-filter: blur(18px) !important;
+      }
+      #titan-duel-pill {
+        border-color: rgba(255, 77, 0, 0.42) !important;
+        background: linear-gradient(180deg, rgba(255, 77, 0, 0.2) 0%, rgba(14, 14, 20, 0.84) 100%) !important;
+      }
 
       @media (max-width: 768px) {
+        #titan-floating-bar {
+          right: 12px !important;
+          bottom: calc(82px + env(safe-area-inset-bottom, 0px)) !important;
+        }
         body.tsui-rest-pill-visible #titan-floating-bar {
-          bottom: calc(146px + env(safe-area-inset-bottom, 0px)) !important;
+          bottom: calc(154px + env(safe-area-inset-bottom, 0px)) !important;
         }
         body.tsui-tab-tracker main {
-          padding-bottom: 48px !important;
+          padding-bottom: 58px !important;
+        }
+        .floating-rest-pill {
+          bottom: calc(82px + env(safe-area-inset-bottom, 0px)) !important;
+          border-radius: 20px !important;
+          border-color: rgba(255, 77, 0, 0.25) !important;
         }
       }
 
@@ -72,6 +392,34 @@
         body.tsui-rest-pill-visible #titan-floating-bar {
           bottom: 92px !important;
         }
+      }
+
+      /* Iconițe vectoriale SVG care înlocuiesc emoji-urile */
+      .tsui-ico {
+        display: inline-block;
+        width: 1.05em;
+        height: 1.05em;
+        vertical-align: -0.17em;
+        flex-shrink: 0;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        fill: none;
+      }
+      .tsui-ico-orange { color: #FF5E1A; }
+      .tsui-ico-green  { color: #22C55E; }
+      .tsui-ico-amber  { color: #F59E0B; }
+
+      /* Punct activ cu halo pe graficele smooth */
+      @keyframes tsuiDotHalo {
+        0%, 100% { opacity: 0.45; transform: scale(1); }
+        50%      { opacity: 0.14; transform: scale(1.35); }
+      }
+      .tsui-chart-halo {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: tsuiDotHalo 2.4s ease-in-out infinite;
       }
 
       /* Modale native tip iOS Bottom Sheet pe mobil */
@@ -89,7 +437,7 @@
         #modal-root > .fixed.inset-0 > form {
           width: 100% !important;
           max-width: 100% !important;
-          border-radius: 26px 26px 0 0 !important;
+          border-radius: 28px 28px 0 0 !important;
           border-bottom: none !important;
           max-height: 89dvh !important;
           padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px)) !important;
@@ -111,14 +459,13 @@
           pointer-events: none;
         }
 
-        /* Bottom Sheet și pentru fereastra TITANCLOUD */
         #titan-cloud-overlay {
           align-items: flex-end !important;
           padding: 0 !important;
         }
         #titan-cloud-overlay .tc-card {
           max-width: 100% !important;
-          border-radius: 26px 26px 0 0 !important;
+          border-radius: 28px 28px 0 0 !important;
           padding-top: 28px !important;
           padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)) !important;
           animation: tsuiSheetSlideUp 240ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -142,10 +489,8 @@
         display: flex;
         align-items: center;
         gap: 14px;
-        padding: 12px 14px;
-        border-radius: 16px;
-        background: rgba(255, 255, 255, 0.028);
-        border: 1px solid rgba(255, 255, 255, 0.06);
+        padding: 13px 15px;
+        border-radius: 18px;
       }
       .tsui-ring-wrap {
         position: relative;
@@ -177,23 +522,18 @@
         display: flex;
         align-items: center;
         gap: 18px;
-        padding: 14px;
-        border-radius: 16px;
-        background: radial-gradient(circle at 22% 50%, rgba(255, 77, 0, 0.08) 0%, #15151A 68%);
-        border: 1px solid rgba(255, 255, 255, 0.07);
+        padding: 16px;
+        border-radius: 18px;
       }
       @media (max-width: 420px) {
-        .tsui-nutri-rings-box {
-          gap: 13px;
-          padding: 12px;
-        }
+        .tsui-nutri-rings-box { gap: 13px; padding: 13px; }
       }
       .tsui-nutri-legend {
         flex: 1;
         min-width: 0;
         display: flex;
         flex-direction: column;
-        gap: 9px;
+        gap: 10px;
       }
       .tsui-nutri-row {
         display: flex;
@@ -217,7 +557,7 @@
       }
       .tsui-nutri-val {
         font-family: "Barlow Condensed", sans-serif;
-        font-size: 17px;
+        font-size: 18px;
         font-weight: 800;
         color: #F5F5F7;
         font-variant-numeric: tabular-nums;
@@ -234,34 +574,30 @@
       .tsui-journal-list {
         display: flex;
         flex-direction: column;
-        gap: 9px;
+        gap: 10px;
       }
       .tsui-journal-card {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 12px;
-        padding: 13px 14px;
-        border-radius: 16px;
-        background: #16161B;
-        border: 1px solid rgba(255, 255, 255, 0.07);
+        padding: 14px 16px;
+        border-radius: 18px;
         cursor: pointer;
         transition: border-color 160ms ease, background-color 160ms ease, transform 120ms ease;
         -webkit-tap-highlight-color: transparent;
       }
       .tsui-journal-card:hover {
-        background: #1B1B22;
-        border-color: rgba(255, 77, 0, 0.42);
+        background-color: rgba(26, 26, 34, 0.92) !important;
+        border-color: rgba(255, 77, 0, 0.42) !important;
       }
-      .tsui-journal-card:active {
-        transform: scale(0.988);
-      }
+      .tsui-journal-card:active { transform: scale(0.988); }
       .tsui-journal-main {
         min-width: 0;
         flex: 1;
         display: flex;
         flex-direction: column;
-        gap: 5px;
+        gap: 6px;
       }
       .tsui-journal-title-row {
         display: flex;
@@ -297,9 +633,9 @@
         display: inline-flex;
         align-items: center;
         gap: 4px;
-        padding: 2px 7px;
-        border-radius: 7px;
-        background: rgba(255, 77, 0, 0.12);
+        padding: 2px 8px;
+        border-radius: 8px;
+        background: rgba(255, 77, 0, 0.13);
         color: #FF7A40;
         font-weight: 700;
         font-size: 11px;
@@ -314,7 +650,7 @@
         width: 32px;
         height: 32px;
         border-radius: 10px;
-        background: #1F1F26;
+        background: rgba(255, 255, 255, 0.045);
         border: 1px solid rgba(255, 255, 255, 0.08);
         color: #A1A1AA;
         display: inline-flex;
@@ -366,7 +702,214 @@
   }
 
   // --------------------------------------------------------------------------
-  // 2. SILUETĂ UMANĂ REALĂ (FAȚĂ + SPATE) PENTRU DUEL 1 VS 1 (cloud.js)
+  // 3. ÎNLOCUIRE AUTOMATĂ EMOJI-URI CU ICONIȚE VECTORIALE SVG CURATE
+  //    (Walk pe Text Nodes -> nu rupe click listeners sau input-uri)
+  // --------------------------------------------------------------------------
+  const EMOJI_SVG_MAP = {
+    "⚡": { cls: "tsui-ico tsui-ico-orange", d: `<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>` },
+    "⚖️": { cls: "tsui-ico tsui-ico-orange", d: `<path d="M12 3v18"/><path d="M5 7h14"/><path d="M3 14l2-7 2 7a2 2 0 0 1-4 0Z"/><path d="M17 14l2-7 2 7a2 2 0 0 1-4 0Z"/><path d="M8 21h8"/>` },
+    "⚖":  { cls: "tsui-ico tsui-ico-orange", d: `<path d="M12 3v18"/><path d="M5 7h14"/><path d="M3 14l2-7 2 7a2 2 0 0 1-4 0Z"/><path d="M17 14l2-7 2 7a2 2 0 0 1-4 0Z"/><path d="M8 21h8"/>` },
+    "📈": { cls: "tsui-ico tsui-ico-orange", d: `<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>` },
+    "🕒": { cls: "tsui-ico", d: `<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/>` },
+    "⏱":  { cls: "tsui-ico tsui-ico-orange", d: `<line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/>` },
+    "📌": { cls: "tsui-ico tsui-ico-amber", d: `<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>` },
+    "💿": { cls: "tsui-ico tsui-ico-orange", d: `<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/>` },
+    "📸": { cls: "tsui-ico", d: `<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>` },
+    "🗑":  { cls: "tsui-ico", d: `<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>` },
+    "🗑️": { cls: "tsui-ico", d: `<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>` },
+    "⚔️": { cls: "tsui-ico tsui-ico-orange", d: `<polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><line x1="19" y1="21" x2="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" y1="14" x2="9" y2="18"/><line x1="7" y1="17" x2="4" y2="20"/><line x1="3" y1="19" x2="5" y2="21"/>` },
+    "⚔":  { cls: "tsui-ico tsui-ico-orange", d: `<polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><line x1="19" y1="21" x2="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" y1="14" x2="9" y2="18"/><line x1="7" y1="17" x2="4" y2="20"/><line x1="3" y1="19" x2="5" y2="21"/>` },
+    "🔥": { cls: "tsui-ico tsui-ico-orange", d: `<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>` },
+    "🏆": { cls: "tsui-ico tsui-ico-amber", d: `<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>` },
+    "🔴": { cls: "tsui-ico tsui-ico-orange", d: `<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/>` },
+    "🚀": { cls: "tsui-ico tsui-ico-orange", d: `<path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/>` },
+    "🔗": { cls: "tsui-ico tsui-ico-orange", d: `<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>` },
+    "📋": { cls: "tsui-ico", d: `<rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>` },
+    "📤": { cls: "tsui-ico", d: `<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" x2="12" y1="2" y2="15"/>` }
+  };
+
+  const EMOJI_KEYS = Object.keys(EMOJI_SVG_MAP).sort((a, b) => b.length - a.length);
+  const EMOJI_REGEX = new RegExp(
+    EMOJI_KEYS.map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"),
+    "g"
+  );
+  const SKIP_TAGS = new Set(["SCRIPT", "STYLE", "TEXTAREA", "INPUT", "OPTION", "TITLE", "CODE", "PRE", "NOSCRIPT"]);
+
+  function createSvgIconElement(token) {
+    const spec = EMOJI_SVG_MAP[token];
+    if (!spec) return document.createTextNode(token);
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("class", spec.cls);
+    svg.setAttribute("aria-hidden", "true");
+    svg.innerHTML = spec.d;
+    return svg;
+  }
+
+  function replaceEmojisWithCrispIcons(rootEl) {
+    const root = rootEl || document.body;
+    if (!root) return;
+
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        const val = node.nodeValue;
+        if (!val || !EMOJI_REGEX.test(val)) return NodeFilter.FILTER_REJECT;
+        EMOJI_REGEX.lastIndex = 0;
+        const p = node.parentElement;
+        if (!p || SKIP_TAGS.has(p.tagName) || p.closest("svg")) return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+
+    const nodes = [];
+    let current;
+    while ((current = walker.nextNode())) nodes.push(current);
+
+    for (const textNode of nodes) {
+      const text = textNode.nodeValue || "";
+      EMOJI_REGEX.lastIndex = 0;
+      const frag = document.createDocumentFragment();
+      let lastIdx = 0;
+      let match;
+      while ((match = EMOJI_REGEX.exec(text)) !== null) {
+        if (match.index > lastIdx) {
+          frag.appendChild(document.createTextNode(text.slice(lastIdx, match.index)));
+        }
+        frag.appendChild(createSvgIconElement(match[0]));
+        lastIdx = match.index + match[0].length;
+      }
+      if (lastIdx < text.length) {
+        frag.appendChild(document.createTextNode(text.slice(lastIdx)));
+      }
+      if (textNode.parentNode) {
+        textNode.parentNode.replaceChild(frag, textNode);
+      }
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // 4. CURBE BEZIER MONOTONE (SMOOTH CHARTS) PE GRAFICELE DE PROGRESIE & GREUTATE
+  // --------------------------------------------------------------------------
+  function parsePolylinePoints(str) {
+    return String(str || "")
+      .trim()
+      .split(/\s+/)
+      .map((pair) => pair.split(",").map(Number))
+      .filter((p) => p.length === 2 && Number.isFinite(p[0]) && Number.isFinite(p[1]))
+      .map(([x, y]) => ({ x, y }));
+  }
+
+  // Interpolare cubică monotonă Fritsch-Carlson (netedă, fără overshoot artificial)
+  function buildMonotonicBezierPath(pts) {
+    if (pts.length < 2) return "";
+    if (pts.length === 2) {
+      return `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)} L ${pts[1].x.toFixed(1)} ${pts[1].y.toFixed(1)}`;
+    }
+
+    const n = pts.length;
+    const dx = [];
+    const dy = [];
+    const slopes = [];
+    for (let i = 0; i < n - 1; i++) {
+      dx[i] = Math.max(0.001, pts[i + 1].x - pts[i].x);
+      dy[i] = pts[i + 1].y - pts[i].y;
+      slopes[i] = dy[i] / dx[i];
+    }
+
+    const tangents = new Array(n);
+    tangents[0] = slopes[0];
+    tangents[n - 1] = slopes[n - 2];
+
+    for (let i = 1; i < n - 1; i++) {
+      if (slopes[i - 1] * slopes[i] <= 0) {
+        tangents[i] = 0;
+      } else {
+        const w1 = 2 * dx[i] + dx[i - 1];
+        const w2 = dx[i] + 2 * dx[i - 1];
+        tangents[i] = (w1 + w2) / (w1 / slopes[i - 1] + w2 / slopes[i]);
+      }
+    }
+
+    let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+    for (let i = 0; i < n - 1; i++) {
+      const h = dx[i] / 3;
+      const cx1 = pts[i].x + h;
+      const cy1 = pts[i].y + tangents[i] * h;
+      const cx2 = pts[i + 1].x - h;
+      const cy2 = pts[i + 1].y - tangents[i + 1] * h;
+      d += ` C ${cx1.toFixed(1)} ${cy1.toFixed(1)}, ${cx2.toFixed(1)} ${cy2.toFixed(1)}, ${pts[i + 1].x.toFixed(1)} ${pts[i + 1].y.toFixed(1)}`;
+    }
+    return d;
+  }
+
+  function upgradeChartsToSmoothCurves() {
+    const svgs = document.querySelectorAll("svg.thc-chart-svg, svg.twt-svg");
+    const ns = "http://www.w3.org/2000/svg";
+
+    svgs.forEach((svg) => {
+      if (svg.dataset.tsuiSmooth === "true") return;
+      svg.dataset.tsuiSmooth = "true";
+
+      const polylines = Array.from(svg.querySelectorAll("polyline"));
+      let primarySmoothD = null;
+      let primaryPts = null;
+
+      polylines.forEach((pl) => {
+        const pts = parsePolylinePoints(pl.getAttribute("points"));
+        if (pts.length < 3) return;
+
+        const smoothD = buildMonotonicBezierPath(pts);
+        const path = document.createElementNS(ns, "path");
+        path.setAttribute("d", smoothD);
+        ["fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "stroke-dasharray", "style"].forEach((attr) => {
+          const v = pl.getAttribute(attr);
+          if (v !== null) path.setAttribute(attr, v);
+        });
+
+        const strokeVal = (pl.getAttribute("stroke") || "").toUpperCase();
+        if (strokeVal.includes("FF4D00")) {
+          primarySmoothD = smoothD;
+          primaryPts = pts;
+        }
+        pl.replaceWith(path);
+      });
+
+      // Actualizează și aria de umplere gradient ca să urmărească exact curba netedă
+      if (primarySmoothD && primaryPts && primaryPts.length >= 3) {
+        const areaPath = Array.from(svg.querySelectorAll("path")).find((p) =>
+          String(p.getAttribute("fill") || "").startsWith("url(")
+        );
+        if (areaPath) {
+          const oldD = areaPath.getAttribute("d") || "";
+          const baseMatch = oldD.match(/^M\s+[\d.-]+\s+([\d.-]+)/);
+          const baseY = baseMatch ? baseMatch[1] : (primaryPts[0].y + 40).toFixed(1);
+          const firstX = primaryPts[0].x.toFixed(1);
+          const lastX = primaryPts[primaryPts.length - 1].x.toFixed(1);
+          const curveNoM = primarySmoothD.replace(/^M\s+[\d.-]+\s+[\d.-]+/, "");
+          areaPath.setAttribute(
+            "d",
+            `M ${firstX} ${baseY} L ${firstX} ${primaryPts[0].y.toFixed(1)}${curveNoM} L ${lastX} ${baseY} Z`
+          );
+        }
+      }
+
+      // Adaugă inel halo subtil pe punctul selectat (cel alb cu contur portocaliu)
+      const activeDot = svg.querySelector('circle[fill="#FFFFFF"][stroke="#FF4D00"]');
+      if (activeDot && activeDot.parentNode) {
+        const halo = document.createElementNS(ns, "circle");
+        halo.setAttribute("cx", activeDot.getAttribute("cx"));
+        halo.setAttribute("cy", activeDot.getAttribute("cy"));
+        halo.setAttribute("r", "10");
+        halo.setAttribute("fill", "rgba(255, 77, 0, 0.28)");
+        halo.setAttribute("class", "tsui-chart-halo");
+        activeDot.parentNode.insertBefore(halo, activeDot);
+      }
+    });
+  }
+
+  // --------------------------------------------------------------------------
+  // 5. SILUETĂ UMANĂ REALĂ (FAȚĂ + SPATE) PENTRU DUEL 1 VS 1 (cloud.js)
   // --------------------------------------------------------------------------
   const HUMAN_SIL = `
     M 100 14 C 111 14,116 22,116 33 C 116 42,111 50,107 53 L 108 64
@@ -400,7 +943,6 @@
     const oldSvg = document.querySelector("#titan-duel-overlay svg.td-svg");
     if (!oldSvg) return;
 
-    // Extragem cele 5 culori neon exacte calculate de cloud.js pentru prietenul curent
     const paths = oldSvg.querySelectorAll("path");
     const cShoulders = oldSvg.querySelector('ellipse[cx="62"]')?.getAttribute("fill") || "#334155";
     const cChest = paths[0]?.getAttribute("fill") || "#334155";
@@ -422,24 +964,20 @@
         <svg viewBox="0 0 200 420" role="img" aria-label="Profil Forță Față">
           <path d="${HUMAN_SIL}" fill="#161C29" stroke="rgba(186,230,253,0.68)" stroke-width="1.5" style="filter:drop-shadow(0 0 4px rgba(148,210,255,0.28));" />
           <path d="M 100 124 L 100 186 M 88 148 Q 100 151 112 148 M 89 164 Q 100 167 111 164" fill="none" stroke="rgba(186,230,253,0.25)" stroke-width="1" />
-          <!-- Umeri -->
           <g ${aShoulders}>
             <path d="M 64 78 C 53 80,45 88,43 102 C 42 110,45 117,51 120 C 57 115,62 105,65 92 Z" />
             <path d="M 136 78 C 147 80,155 88,157 102 C 158 110,155 117,149 120 C 143 115,138 105,135 92 Z" />
           </g>
-          <!-- Piept -->
           <g ${aChest}>
             <path d="M 98 85 C 86 84,72 87,65 95 C 63 103,65 114,71 120 C 79 125,92 124,98 118 Z" />
             <path d="M 102 85 C 114 84,128 87,135 95 C 137 103,135 114,129 120 C 121 125,108 124,102 118 Z" />
           </g>
-          <!-- Brațe -->
           <g ${aArms}>
             <path d="M 51 122 C 44 124,40 135,39 148 C 39 156,43 161,49 161 C 54 156,57 143,57 129 Z" />
             <path d="M 149 122 C 156 124,160 135,161 148 C 161 156,157 161,151 161 C 146 156,143 143,143 129 Z" />
             <path d="M 47 164 C 39 165,33 177,27 198 C 25 207,26 214,31 216 C 36 212,42 197,48 178 Z" />
             <path d="M 153 164 C 161 165,167 177,173 198 C 175 207,174 214,169 216 C 164 212,158 197,152 178 Z" />
           </g>
-          <!-- Picioare -->
           <g ${aLegs}>
             <path d="M 70 212 C 64 232,64 260,70 288 C 74 295,84 296,89 289 C 94 272,96 244,94 218 Z" />
             <path d="M 130 212 C 136 232,136 260,130 288 C 126 295,116 296,111 289 C 106 272,104 244,106 218 Z" />
@@ -453,12 +991,10 @@
         <svg viewBox="0 0 200 420" role="img" aria-label="Profil Forță Spate">
           <path d="${HUMAN_SIL}" fill="#161C29" stroke="rgba(186,230,253,0.68)" stroke-width="1.5" style="filter:drop-shadow(0 0 4px rgba(148,210,255,0.28));" />
           <path d="M 100 66 L 100 194" fill="none" stroke="rgba(186,230,253,0.25)" stroke-width="1" />
-          <!-- Umeri posteriori -->
           <g ${aShoulders}>
             <path d="M 64 78 C 52 81,44 90,43 104 C 43 112,47 118,53 120 C 60 113,64 102,66 89 Z" />
             <path d="M 136 78 C 148 81,156 90,157 104 C 157 112,153 118,147 120 C 140 113,136 102,134 89 Z" />
           </g>
-          <!-- Spate -->
           <g ${aBack}>
             <path d="M 92 66 C 84 71,74 74,67 79 C 74 92,86 112,100 132 C 114 112,126 92,133 79 C 126 74,116 71,108 66 Z" />
             <path d="M 66 96 C 61 112,63 136,72 160 C 80 164,90 156,97 140 C 89 124,78 108,66 96 Z" />
@@ -466,14 +1002,12 @@
             <path d="M 98 144 C 91 156,82 166,76 174 C 77 186,84 195,97 196 Z" />
             <path d="M 102 144 C 109 156,118 166,124 174 C 123 186,116 195,103 196 Z" />
           </g>
-          <!-- Brațe spate -->
           <g ${aArms}>
             <path d="M 53 122 C 45 123,39 135,39 150 C 40 158,44 162,50 161 C 56 154,58 140,57 127 Z" />
             <path d="M 147 122 C 155 123,161 135,161 150 C 160 158,156 162,150 161 C 144 154,142 140,143 127 Z" />
             <path d="M 47 164 C 39 165,33 177,27 198 C 25 207,26 214,31 216 C 36 212,42 197,48 178 Z" />
             <path d="M 153 164 C 161 165,167 177,173 198 C 175 207,174 214,169 216 C 164 212,158 197,152 178 Z" />
           </g>
-          <!-- Picioare spate -->
           <g ${aLegs}>
             <path d="M 72 198 C 66 208,65 224,71 236 C 80 242,92 240,98 231 L 98 202 Z" />
             <path d="M 128 198 C 134 208,135 224,129 236 C 120 242,108 240,102 231 L 102 202 Z" />
@@ -491,7 +1025,7 @@
   }
 
   // --------------------------------------------------------------------------
-  // 3. CARDURI COMPACTE ÎN JURNALUL DE ANTRENAMENTE (TAB PROFIL / STUDIO)
+  // 6. CARDURI COMPACTE ÎN JURNALUL DE ANTRENAMENTE (TAB PROFIL / STUDIO)
   // --------------------------------------------------------------------------
   function upgradeProfileJournalToCompactCards() {
     if (typeof state === "undefined" || state.activeTab !== "studio") return;
@@ -589,7 +1123,7 @@
   }
 
   // --------------------------------------------------------------------------
-  // 4. INEL CIRCULAR SVG XP PE HERO CARD (DASHBOARD)
+  // 7. INEL CIRCULAR SVG XP PE HERO CARD (DASHBOARD)
   // --------------------------------------------------------------------------
   function upgradeHeroXpRing() {
     if (typeof state === "undefined" || state.activeTab !== "dashboard") return;
@@ -629,7 +1163,7 @@
           <circle cx="27" cy="27" r="${r}" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="5" />
           <circle cx="27" cy="27" r="${r}" fill="none" stroke="#FF4D00" stroke-width="5" stroke-linecap="round"
             stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"
-            style="filter:drop-shadow(0 0 5px rgba(255,77,0,0.65));transition:stroke-dashoffset 450ms cubic-bezier(0.22,1,0.36,1);" />
+            style="filter:drop-shadow(0 0 6px rgba(255,77,0,0.7));transition:stroke-dashoffset 450ms cubic-bezier(0.22,1,0.36,1);" />
         </svg>
         <div class="tsui-ring-center">
           <span class="tsui-ring-pct">${pct}%</span>
@@ -654,7 +1188,7 @@
   }
 
   // --------------------------------------------------------------------------
-  // 5. INELE CONCENTRICE SVG (CALORII / PROTEINE / APĂ) ÎN PAȘI & MENȚINERE
+  // 8. INELE CONCENTRICE SVG (CALORII / PROTEINE / APĂ) ÎN PAȘI & MENȚINERE
   // --------------------------------------------------------------------------
   function upgradeNutritionActivityRings() {
     if (typeof state === "undefined" || state.activeTab !== "nutrition") return;
@@ -693,21 +1227,18 @@
       box.innerHTML = `
         <div class="tsui-ring-wrap" style="width:104px;height:104px;">
           <svg width="104" height="104" viewBox="0 0 104 104" style="transform:rotate(-90deg);">
-            <!-- Calorii (exterior) -->
             <circle cx="52" cy="52" r="${r1}" fill="none" stroke="rgba(255,77,0,0.16)" stroke-width="7" />
             <circle cx="52" cy="52" r="${r1}" fill="none" stroke="#FF4D00" stroke-width="7" stroke-linecap="round"
               stroke-dasharray="${c1.toFixed(1)}" stroke-dashoffset="${(c1 * (1 - kcalPct)).toFixed(1)}"
-              style="filter:drop-shadow(0 0 4px rgba(255,77,0,0.65));" />
-            <!-- Proteine (mijloc) -->
+              style="filter:drop-shadow(0 0 5px rgba(255,77,0,0.68));" />
             <circle cx="52" cy="52" r="${r2}" fill="none" stroke="rgba(34,197,94,0.16)" stroke-width="7" />
             <circle cx="52" cy="52" r="${r2}" fill="none" stroke="#22C55E" stroke-width="7" stroke-linecap="round"
               stroke-dasharray="${c2.toFixed(1)}" stroke-dashoffset="${(c2 * (1 - protPct)).toFixed(1)}"
-              style="filter:drop-shadow(0 0 4px rgba(34,197,94,0.6));" />
-            <!-- Apă (interior) -->
-            <circle cx="52" cy="52" r="${r3}" fill="none" stroke="rgba(0,229,255,0.16)" stroke-width="7" />
-            <circle cx="52" cy="52" r="${r3}" fill="none" stroke="#00E5FF" stroke-width="7" stroke-linecap="round"
+              style="filter:drop-shadow(0 0 5px rgba(34,197,94,0.6));" />
+            <circle cx="52" cy="52" r="${r3}" fill="none" stroke="rgba(255,154,92,0.16)" stroke-width="7" />
+            <circle cx="52" cy="52" r="${r3}" fill="none" stroke="#FF9A5C" stroke-width="7" stroke-linecap="round"
               stroke-dasharray="${c3.toFixed(1)}" stroke-dashoffset="${(c3 * (1 - waterPct)).toFixed(1)}"
-              style="filter:drop-shadow(0 0 4px rgba(0,229,255,0.6));" />
+              style="filter:drop-shadow(0 0 4px rgba(255,154,92,0.55));" />
           </svg>
           <div class="tsui-ring-center">
             <span class="tsui-ring-pct" style="font-size:16px;">${Math.round(kcalPct * 100)}%</span>
@@ -724,7 +1255,7 @@
             <span class="tsui-nutri-val">${protNow}g <small>/ ${protMax}g</small></span>
           </div>
           <div class="tsui-nutri-row">
-            <span class="tsui-nutri-lbl"><span class="tsui-nutri-dot" style="background:#00E5FF;box-shadow:0 0 6px #00E5FF;"></span>Hidratare</span>
+            <span class="tsui-nutri-lbl"><span class="tsui-nutri-dot" style="background:#FF9A5C;box-shadow:0 0 6px #FF9A5C;"></span>Hidratare</span>
             <span class="tsui-nutri-val">${waterNow} <small>/ ${waterMax} ml</small></span>
           </div>
         </div>
@@ -735,24 +1266,43 @@
   }
 
   // --------------------------------------------------------------------------
-  // 6. SINCRONIZARE STARE CRONOMETRU PAUZĂ & TAB ACTIV (PENTRU POZIȚIA PASTILELOR)
+  // 9. SINCRONIZARE TAB ACTIV, SCROLL HEADER & PASTILE PLUTITOARE
   // --------------------------------------------------------------------------
-  function syncFloatingPillClearance() {
+  function syncScrollState() {
+    document.body.classList.toggle("tsui-scrolled", window.scrollY > 12);
+  }
+
+  function syncTabAndPillState() {
+    const activeTab = (typeof state !== "undefined" && state.activeTab) || "dashboard";
+    document.body.setAttribute("data-titan-tab", activeTab);
+
+    if (lastAnimatedTab !== null && lastAnimatedTab !== activeTab) {
+      const mainEl = document.querySelector("main");
+      if (mainEl) {
+        mainEl.classList.remove("tsui-tab-enter");
+        void mainEl.offsetWidth;
+        mainEl.classList.add("tsui-tab-enter");
+      }
+    }
+    lastAnimatedTab = activeTab;
+
     const restPill = document.getElementById("floating-rest-pill");
     const isRestVisible = Boolean(restPill && !restPill.classList.contains("hidden"));
     document.body.classList.toggle("tsui-rest-pill-visible", isRestVisible);
-
-    const isTracker = typeof state !== "undefined" && state.activeTab === "tracker";
-    document.body.classList.toggle("tsui-tab-tracker", isTracker);
+    document.body.classList.toggle("tsui-tab-tracker", activeTab === "tracker");
   }
 
   function runAllStealthUpgrades() {
+    ensureAmbientLayers();
     injectStealthStyles();
+    syncScrollState();
+    syncTabAndPillState();
     upgradeDuelSilhouette();
     upgradeProfileJournalToCompactCards();
     upgradeHeroXpRing();
     upgradeNutritionActivityRings();
-    syncFloatingPillClearance();
+    upgradeChartsToSmoothCurves();
+    replaceEmojisWithCrispIcons(document.body);
   }
 
   function installStealthHooks() {
@@ -762,9 +1312,13 @@
         const wrapped = function (...args) {
           const res = orig.apply(this, args);
           if (fnName === "syncAllTimersNow") {
-            syncFloatingPillClearance();
+            syncTabAndPillState();
           } else {
             runAllStealthUpgrades();
+            requestAnimationFrame(() => {
+              upgradeChartsToSmoothCurves();
+              replaceEmojisWithCrispIcons(document.body);
+            });
           }
           return res;
         };
@@ -777,15 +1331,17 @@
   function bootStealthUI() {
     installStealthHooks();
     runAllStealthUpgrades();
+    window.addEventListener("scroll", syncScrollState, { passive: true });
 
-    // Observer ușor pentru elementele injectate dinamic (ex: Duel 1v1 din cloud.js)
     let raf = 0;
     const obs = new MutationObserver(() => {
       if (raf) return;
       raf = requestAnimationFrame(() => {
         raf = 0;
         upgradeDuelSilhouette();
-        syncFloatingPillClearance();
+        upgradeChartsToSmoothCurves();
+        replaceEmojisWithCrispIcons(document.body);
+        syncTabAndPillState();
       });
     });
     obs.observe(document.body, { childList: true, subtree: true });
