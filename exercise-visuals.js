@@ -1,216 +1,89 @@
 // ============================================================================
-// TITANLIFT — EXERCISE VISUALS 2.0 (ANATOMICAL STUDIO + STRIAȚII + HIBRID)
+// TITANLIFT — EXERCISE VISUALS 4.0 (REAL 3D GYM MACHINES + CABLES & ROPES)
+// - Sportiv 3D sculptat (V-taper + fibre musculare striate care pulsează)
+// - Aparate 3D reale pentru toate cele 46 exerciții: turnuri de scripete cu
+//   stivă de greutăți mobilă, roți rotative, cablu de oțel dinamic, funie 3D
+//   împletită, Pec Deck, aparate cu pârghii, Hack Squat, Leg Press 45°,
+//   Leg Extension/Curl cu role mobile, Power Rack, Bară Olimpică & Bară EZ.
+// - Fix poziție badge 3D pe cardurile din Bibliotecă (zero suprapunere cu PR).
 // ============================================================================
 (() => {
-  // --------------------------------------------------------------------------
-  // 1. MOD HIBRID: POZE / GIF-URI 3D REALE DIN FOLDERUL ./exercises/
-  // Oricând adaugi o imagine/GIF realist în ./exercises/, trece numele aici:
-  // --------------------------------------------------------------------------
-  const CUSTOM_EXERCISE_MEDIA = {
-    // Exemplu: "back-pullups": "pullups.gif",
-    // Exemplu: "chest-barbell-bench": "bench-press.webp",
-  };
+  const THREE_CDN = "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+  let threePromise = null;
+  let THREE_REF = null;
+  let activeDetail3D = null;
 
-  // Modul global de afișare în Biblioteca de Exerciții ("scene" | "anatomy")
-  let libraryVisualMode = "scene";
+  const CUSTOM_EXERCISE_MEDIA = {};
+
+  function loadThree() {
+    if (THREE_REF) return Promise.resolve(THREE_REF);
+    if (!threePromise) {
+      threePromise = import(THREE_CDN)
+        .then((mod) => { THREE_REF = mod; return mod; })
+        .catch(() => { threePromise = null; return null; });
+    }
+    return threePromise;
+  }
 
   // --------------------------------------------------------------------------
-  // 2. MAPAREA CELOR 46 DE EXERCIȚII → SCENĂ STUDIO + ANATOMIE GRANULARĂ
+  // 1. MAPAREA CELOR 46 DE EXERCIȚII -> SCENĂ 3D + APARAT + ANATOMIE
   // --------------------------------------------------------------------------
   const EXERCISE_SCENE_MAP = {
-    // PIEPT (9)
-    "chest-incline-machine": {
-      scene: "incline_press", mode: "machine", muscle: "chest_upper", label: "Piept Superior", dir: "up",
-      anatomy: { primary: ["chest_upper"], secondary: ["chest_mid", "delt_front", "triceps"] }
-    },
-    "chest-machine-press": {
-      scene: "chest_press_machine", mode: "machine", muscle: "chest_mid", label: "Piept Mediu", dir: "forward",
-      anatomy: { primary: ["chest_mid", "chest_upper", "chest_lower"], secondary: ["delt_front", "triceps"] }
-    },
-    "chest-high-cable-fly": {
-      scene: "cable_fly", mode: "high", muscle: "chest_lower", label: "Piept Inferior", dir: "inward",
-      anatomy: { primary: ["chest_lower", "chest_mid"], secondary: ["delt_front"] }
-    },
-    "chest-barbell-bench": {
-      scene: "bench_press", mode: "barbell", muscle: "chest", label: "Piept Mediu", dir: "up",
-      anatomy: { primary: ["chest_mid", "chest_upper", "chest_lower"], secondary: ["triceps", "delt_front"] }
-    },
-    "chest-incline-db": {
-      scene: "incline_press", mode: "db", muscle: "chest_upper", label: "Piept Superior", dir: "up",
-      anatomy: { primary: ["chest_upper"], secondary: ["chest_mid", "delt_front", "triceps"] }
-    },
-    "chest-dips": {
-      scene: "dips", mode: "chest", muscle: "chest_lower", label: "Piept Inferior", dir: "up",
-      anatomy: { primary: ["chest_lower", "chest_mid"], secondary: ["triceps", "delt_front"] }
-    },
-    "chest-cable-fly": {
-      scene: "cable_fly", mode: "mid", muscle: "chest_mid", label: "Piept Intern", dir: "inward",
-      anatomy: { primary: ["chest_mid", "chest_lower"], secondary: ["delt_front"] }
-    },
-    "chest-pushups": {
-      scene: "pushups", mode: "floor", muscle: "chest", label: "Piept & Core", dir: "up",
-      anatomy: { primary: ["chest_mid", "chest_lower"], secondary: ["triceps", "delt_front", "abs"] }
-    },
-    "chest-pec-deck": {
-      scene: "cable_fly", mode: "pecdeck", muscle: "chest_mid", label: "Piept Mediu", dir: "inward",
-      anatomy: { primary: ["chest_mid", "chest_upper", "chest_lower"], secondary: ["delt_front"] }
-    },
+    // PIEPT
+    "chest-incline-machine": { scene: "incline_press", mode: "machine", label: "Piept Superior", anatomy: { primary: ["chest_upper"], secondary: ["chest_mid", "delt_front", "triceps"] } },
+    "chest-machine-press":   { scene: "chest_press_machine", mode: "machine", label: "Piept Mediu", anatomy: { primary: ["chest_mid", "chest_upper", "chest_lower"], secondary: ["delt_front", "triceps"] } },
+    "chest-high-cable-fly":  { scene: "cable_fly", mode: "high", label: "Piept Inferior", anatomy: { primary: ["chest_lower", "chest_mid"], secondary: ["delt_front"] } },
+    "chest-barbell-bench":   { scene: "bench_press", mode: "barbell", label: "Piept Mediu", anatomy: { primary: ["chest_mid", "chest_upper", "chest_lower"], secondary: ["triceps", "delt_front"] } },
+    "chest-incline-db":      { scene: "incline_press", mode: "db", label: "Piept Superior", anatomy: { primary: ["chest_upper"], secondary: ["chest_mid", "delt_front", "triceps"] } },
+    "chest-dips":            { scene: "dips", mode: "chest", label: "Piept Inferior", anatomy: { primary: ["chest_lower", "chest_mid"], secondary: ["triceps", "delt_front"] } },
+    "chest-cable-fly":       { scene: "cable_fly", mode: "mid", label: "Piept Intern", anatomy: { primary: ["chest_mid", "chest_lower"], secondary: ["delt_front"] } },
+    "chest-pushups":         { scene: "pushups", mode: "floor", label: "Piept & Core", anatomy: { primary: ["chest_mid", "chest_lower"], secondary: ["triceps", "delt_front", "abs"] } },
+    "chest-pec-deck":        { scene: "cable_fly", mode: "pecdeck", label: "Piept Mediu", anatomy: { primary: ["chest_mid", "chest_upper", "chest_lower"], secondary: ["delt_front"] } },
 
-    // SPATE (10)
-    "back-assisted-pullups": {
-      scene: "pullup", mode: "assisted", muscle: "lats", label: "Marele Dorsal", dir: "up",
-      anatomy: { primary: ["lats"], secondary: ["traps_mid", "biceps", "forearms_front", "forearms_back"] }
-    },
-    "back-deadlift": {
-      scene: "deadlift", mode: "conventional", muscle: "lower_back", label: "Lanț Posterior", dir: "up",
-      anatomy: { primary: ["lower_back", "glutes", "hamstrings"], secondary: ["traps_upper", "lats", "quads"] }
-    },
-    "back-straight-arm-pulldown": {
-      scene: "straight_arm_pulldown", mode: "cable", muscle: "lats", label: "Dorsal Inferior", dir: "down",
-      anatomy: { primary: ["lats"], secondary: ["triceps", "abs"] }
-    },
-    "back-chest-supported-row": {
-      scene: "bent_over_row", mode: "supported", muscle: "mid_back", label: "Spate Mediu", dir: "up",
-      anatomy: { primary: ["traps_mid", "lats"], secondary: ["delt_rear", "biceps"] }
-    },
-    "back-pullups": {
-      scene: "pullup", mode: "free", muscle: "lats", label: "Marele Dorsal", dir: "up",
-      anatomy: { primary: ["lats"], secondary: ["traps_mid", "delt_rear", "biceps", "forearms_front", "forearms_back"] }
-    },
-    "back-barbell-row": {
-      scene: "bent_over_row", mode: "barbell", muscle: "lats", label: "Spate & Dorsal", dir: "up",
-      anatomy: { primary: ["lats", "traps_mid"], secondary: ["traps_upper", "lower_back", "biceps"] }
-    },
-    "back-lat-pulldown": {
-      scene: "lat_pulldown", mode: "cable", muscle: "lats", label: "Marele Dorsal", dir: "down",
-      anatomy: { primary: ["lats"], secondary: ["traps_mid", "biceps", "forearms_front"] }
-    },
-    "back-db-row": {
-      scene: "bent_over_row", mode: "db", muscle: "lats", label: "Dorsal Unilateral", dir: "up",
-      anatomy: { primary: ["lats", "traps_mid"], secondary: ["delt_rear", "biceps"] }
-    },
-    "back-seated-cable-row": {
-      scene: "seated_cable_row", mode: "cable", muscle: "mid_back", label: "Spate Mediu", dir: "back",
-      anatomy: { primary: ["traps_mid", "lats"], secondary: ["delt_rear", "biceps"] }
-    },
-    "back-hyperextensions": {
-      scene: "hyperextension", mode: "bench", muscle: "lower_back", label: "Lombari", dir: "up",
-      anatomy: { primary: ["lower_back"], secondary: ["glutes", "hamstrings"] }
-    },
+    // SPATE
+    "back-assisted-pullups":      { scene: "pullup", mode: "assisted", label: "Marele Dorsal", anatomy: { primary: ["lats"], secondary: ["traps_mid", "biceps", "forearms_front"] } },
+    "back-deadlift":              { scene: "deadlift", mode: "conventional", label: "Lanț Posterior", anatomy: { primary: ["lower_back", "glutes", "hamstrings"], secondary: ["traps_upper", "lats", "quads"] } },
+    "back-straight-arm-pulldown": { scene: "straight_arm_pulldown", mode: "rope", label: "Dorsal Inferior", anatomy: { primary: ["lats"], secondary: ["triceps", "abs"] } },
+    "back-chest-supported-row":   { scene: "bent_over_row", mode: "supported", label: "Spate Mediu", anatomy: { primary: ["traps_mid", "lats"], secondary: ["delt_rear", "biceps"] } },
+    "back-pullups":               { scene: "pullup", mode: "free", label: "Marele Dorsal", anatomy: { primary: ["lats"], secondary: ["traps_mid", "delt_rear", "biceps", "forearms_front"] } },
+    "back-barbell-row":           { scene: "bent_over_row", mode: "barbell", label: "Spate & Dorsal", anatomy: { primary: ["lats", "traps_mid"], secondary: ["traps_upper", "lower_back", "biceps"] } },
+    "back-lat-pulldown":          { scene: "lat_pulldown", mode: "cable", label: "Marele Dorsal", anatomy: { primary: ["lats"], secondary: ["traps_mid", "biceps", "forearms_front"] } },
+    "back-db-row":                { scene: "bent_over_row", mode: "db", label: "Dorsal Unilateral", anatomy: { primary: ["lats", "traps_mid"], secondary: ["delt_rear", "biceps"] } },
+    "back-seated-cable-row":      { scene: "seated_cable_row", mode: "cable", label: "Spate Mediu", anatomy: { primary: ["traps_mid", "lats"], secondary: ["delt_rear", "biceps"] } },
+    "back-hyperextensions":       { scene: "hyperextension", mode: "bench", label: "Lombari", anatomy: { primary: ["lower_back"], secondary: ["glutes", "hamstrings"] } },
 
-    // PICIOARE (9)
-    "legs-hack-squat": {
-      scene: "hack_squat", mode: "machine", muscle: "quads", label: "Cvadriceps", dir: "up",
-      anatomy: { primary: ["quads"], secondary: ["glutes", "calves"] }
-    },
-    "legs-seated-curls": {
-      scene: "seated_leg_curl", mode: "machine", muscle: "hamstrings", label: "Biceps Femural", dir: "down",
-      anatomy: { primary: ["hamstrings"], secondary: ["calves"] }
-    },
-    "legs-adductor-machine": {
-      scene: "adductor_machine", mode: "machine", muscle: "adductors", label: "Aductori Coapsă", dir: "inward",
-      anatomy: { primary: ["adductors"], secondary: ["glutes"] }
-    },
-    "legs-barbell-squat": {
-      scene: "squat", mode: "barbell", muscle: "quads", label: "Cvadriceps & Fesieri", dir: "up",
-      anatomy: { primary: ["quads", "glutes"], secondary: ["hamstrings", "lower_back", "abs"] }
-    },
-    "legs-leg-press": {
-      scene: "leg_press", mode: "machine", muscle: "quads", label: "Cvadriceps & Fesieri", dir: "up",
-      anatomy: { primary: ["quads", "glutes"], secondary: ["hamstrings", "adductors"] }
-    },
-    "legs-rdl": {
-      scene: "deadlift", mode: "rdl", muscle: "hamstrings", label: "Femurali & Fesieri", dir: "up",
-      anatomy: { primary: ["hamstrings", "glutes"], secondary: ["lower_back", "traps_upper"] }
-    },
-    "legs-extensions": {
-      scene: "leg_extension", mode: "machine", muscle: "quads", label: "Cvadriceps", dir: "up",
-      anatomy: { primary: ["quads"], secondary: [] }
-    },
-    "legs-lying-curls": {
-      scene: "lying_leg_curl", mode: "machine", muscle: "hamstrings", label: "Biceps Femural", dir: "up",
-      anatomy: { primary: ["hamstrings"], secondary: ["calves"] }
-    },
-    "legs-calf-raises": {
-      scene: "calf_raise", mode: "machine", muscle: "calves", label: "Gambe", dir: "up",
-      anatomy: { primary: ["calves", "calves_front"], secondary: [] }
-    },
+    // PICIOARE
+    "legs-hack-squat":       { scene: "hack_squat", mode: "machine", label: "Cvadriceps", anatomy: { primary: ["quads"], secondary: ["glutes", "calves"] } },
+    "legs-seated-curls":     { scene: "seated_leg_curl", mode: "machine", label: "Biceps Femural", anatomy: { primary: ["hamstrings"], secondary: ["calves"] } },
+    "legs-adductor-machine": { scene: "adductor_machine", mode: "machine", label: "Aductori Coapsă", anatomy: { primary: ["adductors"], secondary: ["glutes"] } },
+    "legs-barbell-squat":    { scene: "squat", mode: "barbell", label: "Cvadriceps & Fesieri", anatomy: { primary: ["quads", "glutes"], secondary: ["hamstrings", "lower_back", "abs"] } },
+    "legs-leg-press":        { scene: "leg_press", mode: "machine", label: "Cvadriceps & Fesieri", anatomy: { primary: ["quads", "glutes"], secondary: ["hamstrings", "adductors"] } },
+    "legs-rdl":              { scene: "deadlift", mode: "rdl", label: "Femurali & Fesieri", anatomy: { primary: ["hamstrings", "glutes"], secondary: ["lower_back", "traps_upper"] } },
+    "legs-extensions":       { scene: "leg_extension", mode: "machine", label: "Cvadriceps", anatomy: { primary: ["quads"], secondary: [] } },
+    "legs-lying-curls":      { scene: "lying_leg_curl", mode: "machine", label: "Biceps Femural", anatomy: { primary: ["hamstrings"], secondary: ["calves"] } },
+    "legs-calf-raises":      { scene: "calf_raise", mode: "machine", label: "Gambe", anatomy: { primary: ["calves", "calves_front"], secondary: [] } },
 
-    // UMERI (8)
-    "shoulders-cable-lateral-raise": {
-      scene: "lateral_raise", mode: "cable", muscle: "delt_side", label: "Deltoid Lateral", dir: "up",
-      anatomy: { primary: ["delt_side", "delt_side_back"], secondary: ["traps_upper"] }
-    },
-    "shoulders-machine-press": {
-      scene: "overhead_press", mode: "machine", muscle: "delt_front", label: "Deltoizi", dir: "up",
-      anatomy: { primary: ["delt_front", "delt_side"], secondary: ["triceps", "chest_upper"] }
-    },
-    "shoulders-ohp": {
-      scene: "overhead_press", mode: "barbell", muscle: "delt_front", label: "Deltoid Anterior", dir: "up",
-      anatomy: { primary: ["delt_front", "delt_side"], secondary: ["triceps", "chest_upper"] }
-    },
-    "shoulders-seated-db": {
-      scene: "overhead_press", mode: "db", muscle: "delt_front", label: "Deltoid Anterior", dir: "up",
-      anatomy: { primary: ["delt_front", "delt_side"], secondary: ["triceps"] }
-    },
-    "shoulders-lateral-raise": {
-      scene: "lateral_raise", mode: "db", muscle: "delt_side", label: "Deltoid Lateral", dir: "up",
-      anatomy: { primary: ["delt_side", "delt_side_back"], secondary: ["traps_upper"] }
-    },
-    "shoulders-front-raise": {
-      scene: "front_raise", mode: "db", muscle: "delt_front", label: "Deltoid Anterior", dir: "up",
-      anatomy: { primary: ["delt_front"], secondary: ["chest_upper"] }
-    },
-    "shoulders-rear-delt": {
-      scene: "rear_delt_fly", mode: "machine", muscle: "delt_rear", label: "Deltoid Posterior", dir: "back",
-      anatomy: { primary: ["delt_rear"], secondary: ["traps_mid", "delt_side_back"] }
-    },
-    "shoulders-face-pulls": {
-      scene: "face_pull", mode: "cable", muscle: "delt_rear", label: "Deltoid Posterior", dir: "back",
-      anatomy: { primary: ["delt_rear", "traps_mid"], secondary: ["traps_upper", "biceps"] }
-    },
+    // UMERI
+    "shoulders-cable-lateral-raise": { scene: "lateral_raise", mode: "cable", label: "Deltoid Lateral", anatomy: { primary: ["delt_side", "delt_side_back"], secondary: ["traps_upper"] } },
+    "shoulders-machine-press":       { scene: "overhead_press", mode: "machine", label: "Deltoizi", anatomy: { primary: ["delt_front", "delt_side"], secondary: ["triceps", "chest_upper"] } },
+    "shoulders-ohp":                 { scene: "overhead_press", mode: "barbell", label: "Deltoid Anterior", anatomy: { primary: ["delt_front", "delt_side"], secondary: ["triceps", "chest_upper"] } },
+    "shoulders-seated-db":           { scene: "overhead_press", mode: "db", label: "Deltoid Anterior", anatomy: { primary: ["delt_front", "delt_side"], secondary: ["triceps"] } },
+    "shoulders-lateral-raise":       { scene: "lateral_raise", mode: "db", label: "Deltoid Lateral", anatomy: { primary: ["delt_side", "delt_side_back"], secondary: ["traps_upper"] } },
+    "shoulders-front-raise":         { scene: "front_raise", mode: "db", label: "Deltoid Anterior", anatomy: { primary: ["delt_front"], secondary: ["chest_upper"] } },
+    "shoulders-rear-delt":           { scene: "rear_delt_fly", mode: "machine", label: "Deltoid Posterior", anatomy: { primary: ["delt_rear"], secondary: ["traps_mid", "delt_side_back"] } },
+    "shoulders-face-pulls":          { scene: "face_pull", mode: "rope", label: "Deltoid Posterior", anatomy: { primary: ["delt_rear", "traps_mid"], secondary: ["traps_upper", "biceps"] } },
 
-    // BRAȚE (10)
-    "arms-overhead-cable-ext": {
-      scene: "overhead_tricep_ext", mode: "cable", muscle: "triceps", label: "Triceps Cap Lung", dir: "up",
-      anatomy: { primary: ["triceps"], secondary: ["forearms_back"] }
-    },
-    "arms-tricep-dips": {
-      scene: "dips", mode: "triceps", muscle: "triceps", label: "Triceps", dir: "up",
-      anatomy: { primary: ["triceps"], secondary: ["chest_lower", "delt_front"] }
-    },
-    "arms-machine-preacher-curl": {
-      scene: "preacher_curl", mode: "machine", muscle: "biceps", label: "Biceps", dir: "up",
-      anatomy: { primary: ["biceps"], secondary: ["forearms_front"] }
-    },
-    "arms-seated-machine-curl": {
-      scene: "preacher_curl", mode: "machine", muscle: "biceps", label: "Biceps", dir: "up",
-      anatomy: { primary: ["biceps"], secondary: ["forearms_front"] }
-    },
-    "arms-ez-curl": {
-      scene: "bicep_curl", mode: "bar", muscle: "biceps", label: "Biceps Brahial", dir: "up",
-      anatomy: { primary: ["biceps"], secondary: ["forearms_front"] }
-    },
-    "arms-hammer-curl": {
-      scene: "bicep_curl", mode: "hammer", muscle: "biceps_forearm", label: "Biceps & Antebraț", dir: "up",
-      anatomy: { primary: ["biceps", "forearms_front", "forearms_back"], secondary: [] }
-    },
-    "arms-tricep-pushdown": {
-      scene: "tricep_pushdown", mode: "cable", muscle: "triceps", label: "Triceps", dir: "down",
-      anatomy: { primary: ["triceps"], secondary: ["forearms_back"] }
-    },
-    "arms-close-grip": {
-      scene: "bench_press", mode: "close_grip", muscle: "triceps", label: "Triceps & Piept", dir: "up",
-      anatomy: { primary: ["triceps"], secondary: ["chest_mid", "delt_front"] }
-    },
-    "arms-preacher-curl": {
-      scene: "preacher_curl", mode: "ez", muscle: "biceps", label: "Biceps", dir: "up",
-      anatomy: { primary: ["biceps"], secondary: ["forearms_front"] }
-    },
-    "arms-skullcrushers": {
-      scene: "skullcrusher", mode: "ez", muscle: "triceps", label: "Triceps", dir: "up",
-      anatomy: { primary: ["triceps"], secondary: ["forearms_back"] }
-    }
+    // BRAȚE
+    "arms-overhead-cable-ext":   { scene: "overhead_tricep_ext", mode: "rope", label: "Triceps Cap Lung", anatomy: { primary: ["triceps"], secondary: ["forearms_back"] } },
+    "arms-tricep-dips":          { scene: "dips", mode: "triceps", label: "Triceps", anatomy: { primary: ["triceps"], secondary: ["chest_lower", "delt_front"] } },
+    "arms-machine-preacher-curl":{ scene: "preacher_curl", mode: "machine", label: "Biceps", anatomy: { primary: ["biceps"], secondary: ["forearms_front"] } },
+    "arms-seated-machine-curl":  { scene: "preacher_curl", mode: "machine", label: "Biceps", anatomy: { primary: ["biceps"], secondary: ["forearms_front"] } },
+    "arms-ez-curl":              { scene: "bicep_curl", mode: "ez", label: "Biceps Brahial", anatomy: { primary: ["biceps"], secondary: ["forearms_front"] } },
+    "arms-hammer-curl":          { scene: "bicep_curl", mode: "hammer", label: "Biceps & Antebraț", anatomy: { primary: ["biceps", "forearms_front", "forearms_back"], secondary: [] } },
+    "arms-tricep-pushdown":      { scene: "tricep_pushdown", mode: "rope", label: "Triceps", anatomy: { primary: ["triceps"], secondary: ["forearms_back"] } },
+    "arms-close-grip":           { scene: "bench_press", mode: "close_grip", label: "Triceps & Piept", anatomy: { primary: ["triceps"], secondary: ["chest_mid", "delt_front"] } },
+    "arms-preacher-curl":        { scene: "preacher_curl", mode: "ez", label: "Biceps", anatomy: { primary: ["biceps"], secondary: ["forearms_front"] } },
+    "arms-skullcrushers":        { scene: "skullcrusher", mode: "ez", label: "Triceps", anatomy: { primary: ["triceps"], secondary: ["forearms_back"] } }
   };
 
   function normStr(s) {
@@ -218,12 +91,8 @@
   }
 
   function getCatalog() {
-    if (typeof state !== "undefined" && Array.isArray(state.exercises) && state.exercises.length) {
-      return state.exercises;
-    }
-    if (typeof INITIAL_EXERCISES !== "undefined" && Array.isArray(INITIAL_EXERCISES)) {
-      return INITIAL_EXERCISES;
-    }
+    if (typeof state !== "undefined" && Array.isArray(state.exercises) && state.exercises.length) return state.exercises;
+    if (typeof INITIAL_EXERCISES !== "undefined" && Array.isArray(INITIAL_EXERCISES)) return INITIAL_EXERCISES;
     return [];
   }
 
@@ -237,17 +106,18 @@
   function getExerciseSpec(ex) {
     if (!ex) return EXERCISE_SCENE_MAP["chest-barbell-bench"];
     if (ex.id && EXERCISE_SCENE_MAP[ex.id]) return EXERCISE_SCENE_MAP[ex.id];
-
     const txt = normStr(`${ex.name || ""} ${ex.subGroup || ""} ${ex.primaryMuscle || ""} ${ex.equipment || ""}`);
+    if (txt.includes("bratele drepte") || txt.includes("straight-arm") || txt.includes("straight arm")) return EXERCISE_SCENE_MAP["back-straight-arm-pulldown"];
     if (txt.includes("tractiun") && (txt.includes("helcometru") || txt.includes("pulldown"))) return EXERCISE_SCENE_MAP["back-lat-pulldown"];
     if (txt.includes("tractiun") || txt.includes("pull-up") || txt.includes("pullup")) return EXERCISE_SCENE_MAP["back-pullups"];
     if (txt.includes("ramat") && txt.includes("cablu")) return EXERCISE_SCENE_MAP["back-seated-cable-row"];
     if (txt.includes("ramat") || txt.includes("row")) return EXERCISE_SCENE_MAP["back-barbell-row"];
-    if (txt.includes("inclinat") && (txt.includes("piept") || txt.includes("chest"))) return EXERCISE_SCENE_MAP["chest-incline-db"];
-    if (txt.includes("fluturari") && txt.includes("piept")) return EXERCISE_SCENE_MAP["chest-cable-fly"];
+    if (txt.includes("inclinat") && (txt.includes("piept") || txt.includes("chest"))) return txt.includes("aparat") ? EXERCISE_SCENE_MAP["chest-incline-machine"] : EXERCISE_SCENE_MAP["chest-incline-db"];
+    if (txt.includes("pec deck")) return EXERCISE_SCENE_MAP["chest-pec-deck"];
+    if (txt.includes("fluturari") && (txt.includes("piept") || txt.includes("scripete") || txt.includes("cable"))) return EXERCISE_SCENE_MAP["chest-cable-fly"];
     if (txt.includes("paralele") || txt.includes("dips")) return txt.includes("triceps") ? EXERCISE_SCENE_MAP["arms-tricep-dips"] : EXERCISE_SCENE_MAP["chest-dips"];
     if (txt.includes("flotari")) return EXERCISE_SCENE_MAP["chest-pushups"];
-    if (txt.includes("piept") || txt.includes("bench")) return EXERCISE_SCENE_MAP["chest-barbell-bench"];
+    if (txt.includes("piept") || txt.includes("bench")) return txt.includes("aparat") ? EXERCISE_SCENE_MAP["chest-machine-press"] : EXERCISE_SCENE_MAP["chest-barbell-bench"];
     if (txt.includes("hack")) return EXERCISE_SCENE_MAP["legs-hack-squat"];
     if (txt.includes("presa") || txt.includes("leg press")) return EXERCISE_SCENE_MAP["legs-leg-press"];
     if (txt.includes("extensii") && txt.includes("picioare")) return EXERCISE_SCENE_MAP["legs-extensions"];
@@ -259,7 +129,7 @@
     if (txt.includes("picioare") || txt.includes("squat") || txt.includes("genuflex")) return EXERCISE_SCENE_MAP["legs-barbell-squat"];
     if (txt.includes("face pull")) return EXERCISE_SCENE_MAP["shoulders-face-pulls"];
     if (txt.includes("posterior") || txt.includes("rear")) return EXERCISE_SCENE_MAP["shoulders-rear-delt"];
-    if (txt.includes("lateral")) return txt.includes("cablu") ? EXERCISE_SCENE_MAP["shoulders-cable-lateral-raise"] : EXERCISE_SCENE_MAP["shoulders-lateral-raise"];
+    if (txt.includes("lateral")) return txt.includes("cablu") || txt.includes("scripete") ? EXERCISE_SCENE_MAP["shoulders-cable-lateral-raise"] : EXERCISE_SCENE_MAP["shoulders-lateral-raise"];
     if (txt.includes("front")) return EXERCISE_SCENE_MAP["shoulders-front-raise"];
     if (txt.includes("umeri") || txt.includes("shoulder") || txt.includes("ohp")) return EXERCISE_SCENE_MAP["shoulders-seated-db"];
     if (txt.includes("preacher") || txt.includes("scott")) return EXERCISE_SCENE_MAP["arms-preacher-curl"];
@@ -282,992 +152,1213 @@
   }
 
   // --------------------------------------------------------------------------
-  // 3. DEFINIȚII SVG STUDIO (STRIAȚII MUSCULARE, UMBRĂ PODEA, ILUMINARE 3D)
+  // 2. TEXTURI PROCEDURALE 3D (FIBRE MUSCULARE STRIAȚII + FUNIE ÎMPLETITĂ)
+  // --------------------------------------------------------------------------
+  function destroyDetail3D() {
+    if (!activeDetail3D) return;
+    cancelAnimationFrame(activeDetail3D.rafId);
+    try {
+      if (activeDetail3D.envRT) activeDetail3D.envRT.dispose();
+      activeDetail3D.renderer.dispose();
+    } catch {}
+    activeDetail3D = null;
+  }
+
+  function makeMuscleFiberTexture(THREE, isPrimary) {
+    const c = document.createElement("canvas");
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = isPrimary ? "#E61E2A" : "#B94635";
+    ctx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 256; i += 4) {
+      ctx.fillStyle = i % 8 === 0 ? (isPrimary ? "#880812" : "#6F1D14") : (isPrimary ? "#FF7562" : "#E07D68");
+      ctx.globalAlpha = i % 8 === 0 ? 0.56 : 0.34;
+      ctx.fillRect(0, i, 256, 1.8);
+    }
+    ctx.globalAlpha = 1;
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(2, 3);
+    return tex;
+  }
+
+  function makeBraidedRopeTexture(THREE) {
+    const c = document.createElement("canvas");
+    c.width = 128; c.height = 128;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#181A22";
+    ctx.fillRect(0, 0, 128, 128);
+    ctx.strokeStyle = "#475569";
+    ctx.lineWidth = 4;
+    for (let i = -128; i < 256; i += 14) {
+      ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + 128, 128); ctx.stroke();
+      ctx.strokeStyle = "#292E3B";
+      ctx.beginPath(); ctx.moveTo(i + 7, 128); ctx.lineTo(i + 135, 0); ctx.stroke();
+      ctx.strokeStyle = "#475569";
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(1, 5);
+    return tex;
+  }
+
+  function buildStudioEnv(THREE, renderer) {
+    try {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const s = new THREE.Scene();
+      s.background = new THREE.Color(0x090b10);
+      const addP = (w, h, col, x, y, z, rx = 0) => {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide }));
+        m.position.set(x, y, z);
+        if (rx) m.rotation.x = rx; else m.lookAt(0, 0, 0);
+        s.add(m);
+      };
+      addP(14, 7, 0xffffff, 0, 7, 2, Math.PI / 2);
+      addP(10, 5, 0xdbeafe, 0, 2, 8);
+      addP(8, 6, 0xff4d00, -7, 2, -2);
+      addP(8, 6, 0x94a3b8, 7, 0, 2);
+      const rt = pmrem.fromScene(s, 0.04);
+      pmrem.dispose();
+      return rt;
+    } catch { return null; }
+  }
+
+  // --------------------------------------------------------------------------
+  // 3. STUDIO 3D REAL CU APARATE COMPLETE, SCRIPETE, CABLURI & FUNIE LIVE
+  // --------------------------------------------------------------------------
+  async function mountReal3DExerciseStudio(container, spec) {
+    destroyDetail3D();
+    const THREE = await loadThree();
+    if (!THREE || !container.isConnected) return false;
+
+    const canvasSlot = container.querySelector(".tev-3d-slot");
+    if (!canvasSlot) return false;
+    canvasSlot.innerHTML = "";
+
+    const w = canvasSlot.clientWidth || 360;
+    const h = canvasSlot.clientHeight || 310;
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(36, w / h, 0.1, 100);
+    camera.position.set(0, 1.48, 4.75);
+    camera.lookAt(0, 1.04, 0);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(w, h);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.24;
+    canvasSlot.appendChild(renderer.domElement);
+
+    const envRT = buildStudioEnv(THREE, renderer);
+    if (envRT) scene.environment = envRT.texture;
+
+    scene.add(new THREE.AmbientLight(0xdbeafe, 0.55));
+    const keyL = new THREE.DirectionalLight(0xffffff, 2.0); keyL.position.set(3.5, 6.5, 5); scene.add(keyL);
+    const rimL = new THREE.PointLight(0xff4d00, 16, 14); rimL.position.set(-3.5, 2.5, -2.5); scene.add(rimL);
+    const fillL = new THREE.DirectionalLight(0x93c5fd, 0.8); fillL.position.set(-3.5, 1.8, 3.5); scene.add(fillL);
+
+    const stageGroup = new THREE.Group();
+    scene.add(stageGroup);
+
+    // Platformă de sală circulară obsidian-crom
+    const discFloor = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.68, 1.74, 0.06, 60),
+      new THREE.MeshStandardMaterial({ color: 0x0c0e15, metalness: 0.78, roughness: 0.34, envMapIntensity: 1.2 })
+    );
+    discFloor.position.y = -0.03;
+    stageGroup.add(discFloor);
+
+    const glowRing = new THREE.Mesh(
+      new THREE.TorusGeometry(1.68, 0.013, 12, 64),
+      new THREE.MeshBasicMaterial({ color: 0xff4d00, transparent: true, opacity: 0.52 })
+    );
+    glowRing.rotation.x = Math.PI / 2;
+    glowRing.position.y = 0.005;
+    stageGroup.add(glowRing);
+
+    // Materiale PBR (Sportiv + Aparate + Funie + Cablu)
+    const pSet = new Set(spec.anatomy?.primary || []);
+    const sSet = new Set(spec.anatomy?.secondary || []);
+
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0x6c778b, metalness: 0.42, roughness: 0.38, envMapIntensity: 1.15 });
+    const shortsMat = new THREE.MeshStandardMaterial({ color: 0x11131a, metalness: 0.16, roughness: 0.74 });
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0x222632, metalness: 0.76, roughness: 0.32, envMapIntensity: 1.25 });
+    const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.96, roughness: 0.14, envMapIntensity: 1.65 });
+    const padMat = new THREE.MeshStandardMaterial({ color: 0x181a22, metalness: 0.12, roughness: 0.62 });
+    const gripMat = new THREE.MeshStandardMaterial({ color: 0x121318, metalness: 0.1, roughness: 0.85 });
+    const stackPlateMat = new THREE.MeshStandardMaterial({ color: 0x1e222d, metalness: 0.62, roughness: 0.38 });
+    const accentMat = new THREE.MeshStandardMaterial({ color: 0xff4d00, metalness: 0.55, roughness: 0.28, emissive: new THREE.Color(0x882200), emissiveIntensity: 0.35 });
+    const plateRedMat = new THREE.MeshStandardMaterial({ color: 0xd92632, metalness: 0.22, roughness: 0.36 });
+    const cableMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.88, roughness: 0.22 });
+    const ropeTex = makeBraidedRopeTexture(THREE);
+    const ropeMat = new THREE.MeshStandardMaterial({ map: ropeTex, bumpMap: ropeTex, bumpScale: 0.014, color: 0x383e4d, roughness: 0.88, metalness: 0.05 });
+
+    const primTex = makeMuscleFiberTexture(THREE, true);
+    const secTex = makeMuscleFiberTexture(THREE, false);
+    const primaryMuscleMat = new THREE.MeshStandardMaterial({
+      map: primTex, bumpMap: primTex, bumpScale: 0.014, color: 0xff3b2f,
+      emissive: new THREE.Color(0xff1e14), emissiveIntensity: 0.35, metalness: 0.22, roughness: 0.34
+    });
+    const secondaryMuscleMat = new THREE.MeshStandardMaterial({
+      map: secTex, color: 0xd95843, emissive: new THREE.Color(0xa82a16),
+      emissiveIntensity: 0.15, metalness: 0.22, roughness: 0.44
+    });
+
+    const matFor = (...zones) => {
+      if (zones.some((z) => pSet.has(z))) return primaryMuscleMat;
+      if (zones.some((z) => sSet.has(z))) return secondaryMuscleMat;
+      return skinMat;
+    };
+
+    const addPart = (parent, geo, mat, x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x, y, z);
+      m.scale.set(sx, sy, sz);
+      m.rotation.set(rx, ry, rz);
+      parent.add(m);
+      return m;
+    };
+
+    const sph = new THREE.SphereGeometry(1, 24, 18);
+    const cyl = new THREE.CylinderGeometry(1, 1, 1, 22);
+    const box = new THREE.BoxGeometry(1, 1, 1);
+
+    // Helper dinamic pentru cabluri, funii și pârghii între 2 puncte 3D
+    const unitCylGeo = new THREE.CylinderGeometry(1, 1, 1, 12);
+    const upAxis = new THREE.Vector3(0, 1, 0);
+    const tmpDir = new THREE.Vector3();
+
+    function createDynamicLink(radius, mat) {
+      const m = new THREE.Mesh(unitCylGeo, mat);
+      m.userData.radius = radius;
+      stageGroup.add(m);
+      return m;
+    }
+
+    function updateDynamicLink(mesh, pA, pB) {
+      tmpDir.subVectors(pB, pA);
+      const dist = tmpDir.length();
+      if (dist < 0.002) { mesh.visible = false; return; }
+      mesh.visible = true;
+      mesh.position.copy(pA).addScaledVector(tmpDir, 0.5);
+      const r = mesh.userData.radius || 0.008;
+      mesh.scale.set(r, dist, r);
+      mesh.quaternion.setFromUnitVectors(upAxis, tmpDir.normalize());
+    }
+
+    function getStagePos(obj, outVec) {
+      obj.getWorldPosition(outVec);
+      stageGroup.worldToLocal(outVec);
+      return outVec;
+    }
+
+    // ------------------------------------------------------------------------
+    // A. CONSTRUCȚIA SPORTIVULUI 3D SCULPTAT (PROPORȚII ATLETICE CURATE)
+    // ------------------------------------------------------------------------
+    const athlete = new THREE.Group();
+    stageGroup.add(athlete);
+
+    const pelvis = new THREE.Group();
+    pelvis.position.set(0, 0.96, 0);
+    athlete.add(pelvis);
+
+    // Pelvis compact + șort
+    addPart(pelvis, new THREE.CylinderGeometry(0.142, 0.148, 0.18, 24), shortsMat, 0, 0.01, 0, 1, 1, 0.76);
+    addPart(pelvis, sph, matFor("glutes"), -0.068, -0.02, -0.062, 0.072, 0.082, 0.064);
+    addPart(pelvis, sph, matFor("glutes"),  0.068, -0.02, -0.062, 0.072, 0.082, 0.064);
+
+    // Trunchi atletic V-Taper (conic oval, fără sfere umflate)
+    const torso = new THREE.Group();
+    torso.position.set(0, 0.08, 0);
+    pelvis.add(torso);
+
+    addPart(torso, new THREE.CylinderGeometry(0.195, 0.135, 0.46, 28), skinMat, 0, 0.25, 0, 1, 1, 0.66);
+
+    // Abdomen sculptat discret
+    for (let row = 0; row < 3; row++) {
+      addPart(torso, sph, matFor("abs"), -0.038, 0.21 - row * 0.058, 0.084, 0.033, 0.026, 0.022);
+      addPart(torso, sph, matFor("abs"),  0.038, 0.21 - row * 0.058, 0.084, 0.033, 0.026, 0.022);
+    }
+
+    // Piept conturat anatomic
+    [-1, 1].forEach((s) => {
+      addPart(torso, sph, matFor("chest_upper"), s * 0.088, 0.42, 0.092, 0.09, 0.038, 0.044, 0.14, s * -0.2, s * 0.1);
+      addPart(torso, sph, matFor("chest_mid"),   s * 0.092, 0.37, 0.104, 0.098, 0.048, 0.048, 0, s * -0.18, 0);
+      addPart(torso, sph, matFor("chest_lower"), s * 0.085, 0.32, 0.094, 0.088, 0.032, 0.04, -0.15, s * -0.16, 0);
+    });
+
+    // Spate atletic: Trapez, Romboizi, Marele Dorsal (Lats), Lombari
+    addPart(torso, sph, matFor("traps_upper", "traps_front"), 0, 0.495, -0.038, 0.138, 0.062, 0.062);
+    addPart(torso, sph, matFor("traps_mid"), 0, 0.39, -0.105, 0.105, 0.11, 0.042);
+    [-1, 1].forEach((s) => {
+      addPart(torso, sph, matFor("lats"), s * 0.135, 0.30, -0.055, 0.072, 0.155, 0.052, 0, s * 0.34, s * -0.15);
+      addPart(torso, sph, matFor("lower_back"), s * 0.046, 0.135, -0.078, 0.044, 0.082, 0.034);
+    });
+
+    // Gât & Cap sculptural
+    const head = new THREE.Group();
+    head.position.set(0, 0.51, 0.01);
+    torso.add(head);
+    addPart(head, new THREE.CylinderGeometry(0.052, 0.06, 0.1, 18), skinMat, 0, 0.04, 0);
+    addPart(head, sph, skinMat, 0, 0.165, 0.01, 0.095, 0.118, 0.106);
+
+    // Brațe conice articulate
+    const buildArm = (side) => {
+      const shoulder = new THREE.Group();
+      shoulder.position.set(side * 0.235, 0.44, 0);
+      torso.add(shoulder);
+
+      addPart(shoulder, sph, matFor("delt_front"), side * 0.008, 0.008, 0.032, 0.058, 0.064, 0.05);
+      addPart(shoulder, sph, matFor("delt_side", "delt_side_back"), side * 0.025, 0.004, 0, 0.062, 0.07, 0.054);
+      addPart(shoulder, sph, matFor("delt_rear"), side * 0.008, 0.008, -0.032, 0.056, 0.064, 0.05);
+
+      addPart(shoulder, new THREE.CylinderGeometry(0.052, 0.043, 0.29, 18), skinMat, side * 0.01, -0.155, 0);
+      addPart(shoulder, sph, matFor("biceps"), side * 0.01, -0.15, 0.024, 0.045, 0.105, 0.04);
+      addPart(shoulder, sph, matFor("triceps"), side * 0.01, -0.155, -0.026, 0.046, 0.112, 0.042);
+
+      const elbow = new THREE.Group();
+      elbow.position.set(side * 0.01, -0.305, 0);
+      shoulder.add(elbow);
+
+      addPart(elbow, sph, skinMat, 0, 0, 0, 0.042, 0.042, 0.042);
+      addPart(elbow, new THREE.CylinderGeometry(0.044, 0.032, 0.27, 18), matFor("forearms_front", "forearms_back"), 0, -0.14, 0);
+
+      const hand = new THREE.Group();
+      hand.position.set(0, -0.285, 0);
+      elbow.add(hand);
+      addPart(hand, sph, skinMat, 0, 0, 0, 0.038, 0.046, 0.032);
+      return { shoulder, elbow, hand };
+    };
+
+    const leftArm = buildArm(-1);
+    const rightArm = buildArm(1);
+
+    // Picioare conice articulate
+    const buildLeg = (side) => {
+      const hip = new THREE.Group();
+      hip.position.set(side * 0.098, -0.04, 0);
+      pelvis.add(hip);
+
+      addPart(hip, new THREE.CylinderGeometry(0.082, 0.058, 0.43, 20), skinMat, 0, -0.22, 0);
+      addPart(hip, sph, matFor("quads"), side * 0.006, -0.20, 0.036, 0.068, 0.175, 0.056);
+      addPart(hip, sph, matFor("hamstrings"), 0, -0.21, -0.036, 0.062, 0.165, 0.052);
+      addPart(hip, sph, matFor("adductors"), -side * 0.036, -0.16, 0.005, 0.046, 0.135, 0.048);
+
+      const knee = new THREE.Group();
+      knee.position.set(0, -0.44, 0);
+      hip.add(knee);
+
+      addPart(knee, sph, skinMat, 0, 0, 0.008, 0.052, 0.052, 0.052);
+      addPart(knee, new THREE.CylinderGeometry(0.056, 0.038, 0.41, 18), skinMat, 0, -0.205, 0);
+      addPart(knee, sph, matFor("calves", "calves_front"), 0, -0.15, -0.028, 0.05, 0.125, 0.048);
+
+      const ankle = new THREE.Group();
+      ankle.position.set(0, -0.37, 0);
+      knee.add(ankle);
+
+      addPart(knee, box, shortsMat, 0, -0.43, 0.048, 0.09, 0.062, 0.205);
+      return { hip, knee, ankle };
+    };
+
+    const leftLeg = buildLeg(-1);
+    const rightLeg = buildLeg(1);
+
+    // ------------------------------------------------------------------------
+    // B. CONSTRUCTOR DE APARATE 3D REALE (TURNURI DE SCRIPETE, STIVE, RACK-URI)
+    // ------------------------------------------------------------------------
+    const equipGroup = new THREE.Group();
+    stageGroup.add(equipGroup);
+
+    const animatedTowers = [];
+    const dynamicUpdaters = [];
+
+    // Turn complet de scripete (Cadru oțel + Stivă mobilă + Pin portocaliu + Roată scripete)
+    function buildCableTower(x, z, pulleyY, faceDirZ = -1, boomToZ = null) {
+      const tg = new THREE.Group();
+      equipGroup.add(tg);
+
+      // Bază solidă & piloni verticali
+      addPart(tg, box, frameMat, x, 0.03, z, 0.44, 0.06, 0.42);
+      addPart(tg, box, frameMat, x - 0.19, 1.12, z, 0.055, 2.24, 0.065);
+      addPart(tg, box, frameMat, x + 0.19, 1.12, z, 0.055, 2.24, 0.065);
+      addPart(tg, box, frameMat, x, 2.24, z, 0.46, 0.07, 0.12);
+
+      // Bare cromate de ghidaj pentru stiva de greutăți
+      addPart(tg, cyl, chromeMat, x - 0.1, 1.12, z, 0.009, 2.16, 0.009);
+      addPart(tg, cyl, chromeMat, x + 0.1, 1.12, z, 0.009, 2.16, 0.009);
+
+      // Plăci fixe jos (baza stivei)
+      for (let i = 0; i < 4; i++) {
+        addPart(tg, box, stackPlateMat, x, 0.11 + i * 0.062, z, 0.28, 0.046, 0.15);
+      }
+
+      // Stivă MOBILĂ de greutăți (urcă și coboară live la fiecare repetare!)
+      const movingStack = new THREE.Group();
+      const stackBaseY = 0.38;
+      movingStack.position.set(x, stackBaseY, z);
+      tg.add(movingStack);
+      for (let i = 0; i < 7; i++) {
+        addPart(movingStack, box, stackPlateMat, 0, i * 0.062, 0, 0.28, 0.046, 0.15);
+      }
+      // Pin portocaliu selector greutate
+      addPart(movingStack, cyl, accentMat, 0, 0.18, faceDirZ * 0.095, 0.018, 0.08, 0.018, Math.PI / 2, 0, 0);
+
+      // Braț superior (opțional, ex. pentru Lat Pulldown)
+      let pZ = z + faceDirZ * 0.17;
+      if (boomToZ !== null) {
+        const boomLen = Math.abs(boomToZ - z);
+        addPart(tg, box, frameMat, x, 2.24, (z + boomToZ) / 2, 0.07, 0.07, boomLen + 0.1);
+        pZ = boomToZ;
+      }
+
+      // Carcasă scripete & Roată rotativă
+      addPart(tg, box, frameMat, x, pulleyY, pZ - faceDirZ * 0.05, 0.05, 0.14, 0.14);
+      const pulleyWheel = new THREE.Group();
+      pulleyWheel.position.set(x, pulleyY, pZ);
+      tg.add(pulleyWheel);
+      addPart(pulleyWheel, new THREE.TorusGeometry(0.068, 0.016, 12, 28), chromeMat, 0, 0, 0, 1, 1, 1, 0, Math.PI / 2, 0);
+      addPart(pulleyWheel, cyl, accentMat, 0, 0, 0, 0.022, 0.048, 0.022, 0, 0, Math.PI / 2);
+
+      // Cablu vertical intern spre stiva mobilă
+      const stackCable = createDynamicLink(0.0055, cableMat);
+      const pulleyPos = new THREE.Vector3(x, pulleyY, pZ);
+      const topAnchor = new THREE.Vector3(x, 2.18, z);
+
+      const towerObj = { tg, movingStack, stackBaseY, pulleyWheel, pulleyPos, topAnchor, stackCable };
+      animatedTowers.push(towerObj);
+      return towerObj;
+    }
+
+    // Atașează cablu + FUNIE 3D ÎMPLETITĂ din scripete direct în ambele mâini!
+    function attachRopeSystemToTower(tower) {
+      const mainCable = createDynamicLink(0.006, cableMat);
+      const ropeL = createDynamicLink(0.016, ropeMat);
+      const ropeR = createDynamicLink(0.016, ropeMat);
+
+      const carabiner = addPart(stageGroup, sph, chromeMat, 0, 0, 0, 0.026, 0.026, 0.026);
+      const knobL = addPart(stageGroup, cyl, gripMat, 0, 0, 0, 0.028, 0.045, 0.028);
+      const knobR = addPart(stageGroup, cyl, gripMat, 0, 0, 0, 0.028, 0.045, 0.028);
+
+      const posL = new THREE.Vector3();
+      const posR = new THREE.Vector3();
+      const mid = new THREE.Vector3();
+      const knot = new THREE.Vector3();
+
+      dynamicUpdaters.push(() => {
+        getStagePos(leftArm.hand, posL);
+        getStagePos(rightArm.hand, posR);
+        mid.lerpVectors(posL, posR, 0.5);
+        knot.lerpVectors(mid, tower.pulleyPos, 0.24);
+        // Păstrăm o lungime realistă de funie (~0.18-0.28m)
+        tmpDir.subVectors(tower.pulleyPos, mid);
+        if (tmpDir.length() > 0.24) {
+          knot.copy(mid).addScaledVector(tmpDir.normalize(), 0.22);
+        }
+        carabiner.position.copy(knot);
+        knobL.position.copy(posL);
+        knobR.position.copy(posR);
+
+        updateDynamicLink(mainCable, tower.pulleyPos, knot);
+        updateDynamicLink(ropeL, knot, posL);
+        updateDynamicLink(ropeR, knot, posR);
+      });
+    }
+
+    // Atașează un singur cablu dintr-un scripete la o mână (sau mâner D)
+    function attachSingleCableToHand(tower, handObj) {
+      const cable = createDynamicLink(0.006, cableMat);
+      const handle = addPart(stageGroup, box, gripMat, 0, 0, 0, 0.032, 0.11, 0.032);
+      const posH = new THREE.Vector3();
+      dynamicUpdaters.push(() => {
+        getStagePos(handObj, posH);
+        handle.position.copy(posH);
+        updateDynamicLink(cable, tower.pulleyPos, posH);
+      });
+    }
+
+    // Construiește o bară 3D (Olimpică / Lat Bar / Bară EZ W-shaped)
+    function build3DBar(styleType = "olympic", plateR = 0.21) {
+      const g = new THREE.Group();
+      if (styleType === "ez") {
+        // Bară EZ reală în formă de W!
+        addPart(g, cyl, chromeMat, -0.34, 0, 0, 0.016, 0.26, 0.016, 0, 0, Math.PI / 2);
+        addPart(g, cyl, chromeMat, -0.14, 0.025, 0, 0.016, 0.2, 0.016, 0, 0, Math.PI / 2 - 0.34);
+        addPart(g, cyl, chromeMat,  0.14, 0.025, 0, 0.016, 0.2, 0.016, 0, 0, Math.PI / 2 + 0.34);
+        addPart(g, cyl, chromeMat,  0.34, 0, 0, 0.016, 0.26, 0.016, 0, 0, Math.PI / 2);
+        [-1, 1].forEach((d) => {
+          addPart(g, cyl, plateRedMat, d * 0.44, 0, 0, 0.125, 0.048, 0.125, 0, 0, Math.PI / 2);
+        });
+      } else if (styleType === "lat") {
+        addPart(g, cyl, chromeMat, 0, 0, 0, 0.016, 0.86, 0.016, 0, 0, Math.PI / 2);
+        addPart(g, cyl, gripMat, -0.52, -0.055, 0, 0.02, 0.24, 0.02, 0, 0, Math.PI / 2 + 0.45);
+        addPart(g, cyl, gripMat,  0.52, -0.055, 0, 0.02, 0.24, 0.02, 0, 0, Math.PI / 2 - 0.45);
+      } else {
+        addPart(g, cyl, chromeMat, 0, 0, 0, 0.017, 1.56, 0.017, 0, 0, Math.PI / 2);
+        [-1, 1].forEach((d) => {
+          addPart(g, cyl, plateRedMat, d * 0.62, 0, 0, plateR, 0.055, plateR, 0, 0, Math.PI / 2);
+          addPart(g, cyl, accentMat, d * 0.68, 0, 0, 0.042, 0.04, 0.042, 0, 0, Math.PI / 2);
+        });
+      }
+      return g;
+    }
+
+    function build3DDumbbell() {
+      const g = new THREE.Group();
+      addPart(g, cyl, chromeMat, 0, 0, 0, 0.015, 0.17, 0.015, 0, 0, Math.PI / 2);
+      [-1, 1].forEach((d) => {
+        addPart(g, cyl, plateRedMat, d * 0.088, 0, 0, 0.068, 0.052, 0.068, 0, 0, Math.PI / 2);
+      });
+      return g;
+    }
+
+    // ------------------------------------------------------------------------
+    // C. MONTAREA APARATULUI 3D EXACT PENTRU EXERCIȚIUL CURENT
+    // ------------------------------------------------------------------------
+    const sc = spec.scene;
+    const mode = spec.mode;
+    let handLockedBar = null;
+    let customSled = null;
+    let assistPad = null;
+
+    if (sc === "straight_arm_pulldown" || sc === "tricep_pushdown") {
+      // Turn scripete în față cu roată sus + FUNIE 3D împletită!
+      const tower = buildCableTower(0, 0.92, 2.04, -1);
+      attachRopeSystemToTower(tower);
+    } else if (sc === "face_pull") {
+      const tower = buildCableTower(0, 0.94, 1.56, -1);
+      attachRopeSystemToTower(tower);
+    } else if (sc === "overhead_tricep_ext") {
+      const tower = buildCableTower(0, -0.82, 1.44, 1);
+      attachRopeSystemToTower(tower);
+    } else if (sc === "lat_pulldown") {
+      const tower = buildCableTower(0, 0.78, 2.16, -1, 0.06);
+      // Bancă + suport genunchi
+      addPart(equipGroup, box, padMat, 0, 0.48, -0.06, 0.36, 0.08, 0.44);
+      addPart(equipGroup, box, frameMat, 0, 0.24, -0.06, 0.08, 0.48, 0.08);
+      addPart(equipGroup, cyl, padMat, 0, 0.72, 0.24, 0.055, 0.44, 0.055, 0, 0, Math.PI / 2);
+      addPart(equipGroup, box, frameMat, 0, 0.48, 0.24, 0.06, 0.48, 0.06);
+
+      handLockedBar = build3DBar("lat");
+      stageGroup.add(handLockedBar);
+      const latCable = createDynamicLink(0.006, cableMat);
+      const midV = new THREE.Vector3();
+      dynamicUpdaters.push(() => {
+        midV.copy(handLockedBar.position);
+        updateDynamicLink(latCable, tower.pulleyPos, midV);
+      });
+    } else if (sc === "seated_cable_row") {
+      const tower = buildCableTower(0, 1.04, 0.9, -1);
+      // Bancă lungă + suport picioare înclinat
+      addPart(equipGroup, box, padMat, 0, 0.48, -0.26, 0.36, 0.09, 0.76);
+      addPart(equipGroup, box, frameMat, 0, 0.24, -0.45, 0.08, 0.48, 0.08);
+      addPart(equipGroup, box, frameMat, 0, 0.24, 0.04, 0.08, 0.48, 0.08);
+      addPart(equipGroup, box, frameMat, 0, 0.04, 0.42, 0.14, 0.06, 1.25);
+      addPart(equipGroup, box, chromeMat, -0.14, 0.48, 0.56, 0.13, 0.28, 0.03, -0.32);
+      addPart(equipGroup, box, chromeMat,  0.14, 0.48, 0.56, 0.13, 0.28, 0.03, -0.32);
+
+      // Mâner V + Cablu dinamic
+      const rowCable = createDynamicLink(0.006, cableMat);
+      const vBar = addPart(stageGroup, box, chromeMat, 0, 0, 0, 0.22, 0.12, 0.04);
+      const pL = new THREE.Vector3(), pR = new THREE.Vector3(), mid = new THREE.Vector3();
+      dynamicUpdaters.push(() => {
+        getStagePos(leftArm.hand, pL);
+        getStagePos(rightArm.hand, pR);
+        mid.lerpVectors(pL, pR, 0.5);
+        vBar.position.copy(mid);
+        updateDynamicLink(rowCable, tower.pulleyPos, mid);
+      });
+    } else if (sc === "cable_fly") {
+      if (mode === "pecdeck") {
+        // Aparat Pec Deck complet cu pârghii articulate!
+        buildCableTower(0, -0.68, 1.95, 1);
+        addPart(equipGroup, box, padMat, 0, 0.48, -0.02, 0.38, 0.08, 0.42);
+        addPart(equipGroup, box, padMat, 0, 0.96, -0.18, 0.3, 0.68, 0.08);
+        addPart(equipGroup, box, frameMat, 0, 0.24, -0.04, 0.09, 0.48, 0.09);
+        const pivotL = new THREE.Vector3(-0.34, 1.82, -0.18);
+        const pivotR = new THREE.Vector3( 0.34, 1.82, -0.18);
+        addPart(equipGroup, box, frameMat, 0, 1.84, -0.26, 0.78, 0.08, 0.45);
+        const armL = createDynamicLink(0.022, frameMat);
+        const armR = createDynamicLink(0.022, frameMat);
+        const gripL = addPart(stageGroup, cyl, gripMat, 0, 0, 0, 0.026, 0.24, 0.026);
+        const gripR = addPart(stageGroup, cyl, gripMat, 0, 0, 0, 0.026, 0.24, 0.026);
+        const pL = new THREE.Vector3(), pR = new THREE.Vector3();
+        dynamicUpdaters.push(() => {
+          getStagePos(leftArm.hand, pL);
+          getStagePos(rightArm.hand, pR);
+          gripL.position.copy(pL); gripR.position.copy(pR);
+          updateDynamicLink(armL, pivotL, pL);
+          updateDynamicLink(armR, pivotR, pR);
+        });
+      } else {
+        // Dual Cable Crossover (2 turnuri stânga + dreapta cu cabluri vii!)
+        const pY = mode === "high" ? 2.02 : 1.38;
+        const tL = buildCableTower(-1.12, -0.05, pY, 1);
+        const tR = buildCableTower( 1.12, -0.05, pY, 1);
+        addPart(equipGroup, box, frameMat, 0, 2.24, -0.05, 2.35, 0.07, 0.09);
+        attachSingleCableToHand(tL, leftArm.hand);
+        attachSingleCableToHand(tR, rightArm.hand);
+      }
+    } else if (sc === "chest_press_machine" || (sc === "incline_press" && mode === "machine") || (sc === "overhead_press" && mode === "machine")) {
+      // Aparat complet de Împins (Turn greutăți + Scaun + Spătar + Brațe metalice articulate)
+      buildCableTower(0, -0.78, 1.85, 1);
+      addPart(equipGroup, box, padMat, 0, 0.46, 0.1, 0.38, 0.09, 0.44);
+      addPart(equipGroup, box, frameMat, 0, 0.23, 0.1, 0.09, 0.46, 0.09);
+      const backTilt = sc === "incline_press" ? 0.55 : 0.1;
+      addPart(equipGroup, box, padMat, 0, 0.88, -0.14, 0.34, 0.68, 0.08, backTilt);
+      const pivotL = new THREE.Vector3(-0.36, 1.62, -0.42);
+      const pivotR = new THREE.Vector3( 0.36, 1.62, -0.42);
+      addPart(equipGroup, box, frameMat, 0, 1.64, -0.46, 0.82, 0.08, 0.12);
+      const leverL = createDynamicLink(0.024, frameMat);
+      const leverR = createDynamicLink(0.024, frameMat);
+      const gL = addPart(stageGroup, cyl, accentMat, 0, 0, 0, 0.025, 0.18, 0.025, 0, 0, Math.PI / 2);
+      const gR = addPart(stageGroup, cyl, accentMat, 0, 0, 0, 0.025, 0.18, 0.025, 0, 0, Math.PI / 2);
+      const pL = new THREE.Vector3(), pR = new THREE.Vector3();
+      dynamicUpdaters.push(() => {
+        getStagePos(leftArm.hand, pL);
+        getStagePos(rightArm.hand, pR);
+        gL.position.copy(pL); gR.position.copy(pR);
+        updateDynamicLink(leverL, pivotL, pL);
+        updateDynamicLink(leverR, pivotR, pR);
+      });
+    } else if (sc === "rear_delt_fly") {
+      buildCableTower(0, 0.72, 1.85, -1);
+      addPart(equipGroup, box, padMat, 0, 0.48, -0.02, 0.36, 0.08, 0.42);
+      addPart(equipGroup, box, padMat, 0, 0.96, 0.18, 0.28, 0.62, 0.08);
+      addPart(equipGroup, box, frameMat, 0, 0.24, -0.02, 0.08, 0.48, 0.08);
+      const pivotL = new THREE.Vector3(-0.32, 1.78, 0.22);
+      const pivotR = new THREE.Vector3( 0.32, 1.78, 0.22);
+      const armL = createDynamicLink(0.022, frameMat);
+      const armR = createDynamicLink(0.022, frameMat);
+      const pL = new THREE.Vector3(), pR = new THREE.Vector3();
+      dynamicUpdaters.push(() => {
+        getStagePos(leftArm.hand, pL); getStagePos(rightArm.hand, pR);
+        updateDynamicLink(armL, pivotL, pL); updateDynamicLink(armR, pivotR, pR);
+      });
+    } else if (sc === "lateral_raise" && mode === "cable") {
+      const tower = buildCableTower(-0.98, 0, 0.36, 1);
+      attachSingleCableToHand(tower, rightArm.hand);
+    } else if (sc === "bench_press" || sc === "skullcrusher") {
+      // Bancă plată + Cadru olimpic cu suporturi
+      addPart(equipGroup, box, padMat, 0, 0.46, 0.04, 0.34, 0.08, 1.24);
+      addPart(equipGroup, box, frameMat, 0, 0.23, -0.44, 0.08, 0.46, 0.08);
+      addPart(equipGroup, box, frameMat, 0, 0.23,  0.46, 0.08, 0.46, 0.08);
+      if (sc === "bench_press") {
+        addPart(equipGroup, box, frameMat, -0.52, 0.66, -0.52, 0.06, 1.32, 0.06);
+        addPart(equipGroup, box, frameMat,  0.52, 0.66, -0.52, 0.06, 1.32, 0.06);
+        addPart(equipGroup, box, frameMat, 0, 0.04, -0.52, 1.12, 0.06, 0.14);
+      }
+      handLockedBar = build3DBar(sc === "skullcrusher" ? "ez" : "olympic", 0.21);
+      stageGroup.add(handLockedBar);
+    } else if (sc === "incline_press") {
+      addPart(equipGroup, box, padMat, 0, 0.68, -0.18, 0.34, 0.08, 0.72, 0.62);
+      addPart(equipGroup, box, padMat, 0, 0.44,  0.22, 0.34, 0.08, 0.38);
+      addPart(equipGroup, box, frameMat, 0, 0.22, 0.12, 0.08, 0.44, 0.08);
+      leftArm.hand.add(build3DDumbbell());
+      rightArm.hand.add(build3DDumbbell());
+    } else if (sc === "pullup") {
+      // Power Tower complet + Perna de asistare mobilă dacă e Assisted
+      addPart(equipGroup, box, frameMat, -0.68, 1.14, 0, 0.065, 2.28, 0.065);
+      addPart(equipGroup, box, frameMat,  0.68, 1.14, 0, 0.065, 2.28, 0.065);
+      addPart(equipGroup, box, frameMat, -0.68, 0.03, 0, 0.08, 0.06, 0.85);
+      addPart(equipGroup, box, frameMat,  0.68, 0.03, 0, 0.08, 0.06, 0.85);
+      addPart(equipGroup, cyl, chromeMat, 0, 2.26, 0, 0.022, 1.46, 0.022, 0, 0, Math.PI / 2);
+      if (mode === "assisted") {
+        buildCableTower(0, -0.68, 1.95, 1);
+        assistPad = addPart(equipGroup, box, padMat, 0, 0.56, 0.08, 0.44, 0.07, 0.32);
+      }
+    } else if (sc === "dips") {
+      addPart(equipGroup, box, frameMat, -0.36, 0.58, 0, 0.055, 1.16, 0.055);
+      addPart(equipGroup, box, frameMat,  0.36, 0.58, 0, 0.055, 1.16, 0.055);
+      addPart(equipGroup, box, frameMat, 0, 0.03, -0.22, 0.86, 0.06, 0.65);
+      addPart(equipGroup, cyl, chromeMat, -0.36, 1.16, 0.05, 0.024, 0.72, 0.024, Math.PI / 2, 0, 0);
+      addPart(equipGroup, cyl, chromeMat,  0.36, 1.16, 0.05, 0.024, 0.72, 0.024, Math.PI / 2, 0, 0);
+    } else if (sc === "squat") {
+      // Squat Rack cu stâlpi & bare de siguranță + Bară pe umeri
+      addPart(equipGroup, box, frameMat, -0.62, 1.05, -0.18, 0.065, 2.1, 0.065);
+      addPart(equipGroup, box, frameMat,  0.62, 1.05, -0.18, 0.065, 2.1, 0.065);
+      addPart(equipGroup, box, frameMat, -0.62, 0.68,  0.14, 0.05, 0.05, 0.64);
+      addPart(equipGroup, box, frameMat,  0.62, 0.68,  0.14, 0.05, 0.05, 0.64);
+      const squatBar = build3DBar("olympic", 0.22);
+      squatBar.position.set(0, 0.47, -0.11);
+      torso.add(squatBar);
+    } else if (sc === "hack_squat") {
+      // Aparat Hack Squat 45° cu șine cromate & sanie cu discuri Eleiko!
+      addPart(equipGroup, box, frameMat, 0, 0.05, 0.48, 0.76, 0.08, 0.48, -0.58);
+      addPart(equipGroup, cyl, chromeMat, -0.26, 0.98, -0.12, 0.022, 1.95, 0.022, 0.56);
+      addPart(equipGroup, cyl, chromeMat,  0.26, 0.98, -0.12, 0.022, 1.95, 0.022, 0.56);
+      customSled = new THREE.Group();
+      equipGroup.add(customSled);
+      addPart(customSled, box, padMat, 0, 0, 0, 0.46, 0.76, 0.08, 0.56);
+      addPart(customSled, cyl, plateRedMat, -0.34, 0.05, -0.08, 0.2, 0.06, 0.2, 0, 0, Math.PI / 2);
+      addPart(customSled, cyl, plateRedMat,  0.34, 0.05, -0.08, 0.2, 0.06, 0.2, 0, 0, Math.PI / 2);
+    } else if (sc === "leg_press") {
+      // Aparat Presă Picioare 45° cu sanie mobilă & discuri!
+      addPart(equipGroup, box, padMat, 0, 0.58, -0.45, 0.46, 0.64, 0.09, -0.78);
+      addPart(equipGroup, box, padMat, 0, 0.36, -0.12, 0.44, 0.09, 0.36);
+      addPart(equipGroup, box, frameMat, 0, 0.18, -0.28, 0.48, 0.34, 0.72);
+      addPart(equipGroup, cyl, chromeMat, -0.28, 0.92, 0.48, 0.022, 1.65, 0.022, -0.76);
+      addPart(equipGroup, cyl, chromeMat,  0.28, 0.92, 0.48, 0.022, 1.65, 0.022, -0.76);
+      customSled = new THREE.Group();
+      equipGroup.add(customSled);
+      addPart(customSled, box, frameMat, 0, 0, 0, 0.62, 0.44, 0.07, 0.8);
+      addPart(customSled, cyl, plateRedMat, -0.38, 0.06, 0.08, 0.2, 0.06, 0.2, 0, 0, Math.PI / 2);
+      addPart(customSled, cyl, plateRedMat,  0.38, 0.06, 0.08, 0.2, 0.06, 0.2, 0, 0, Math.PI / 2);
+    } else if (sc === "leg_extension" || sc === "seated_leg_curl") {
+      // Aparat Extensii / Flexii picioare cu stivă de greutăți + rolă mobilă la glezne!
+      buildCableTower(-0.74, -0.05, 1.55, 1);
+      addPart(equipGroup, box, padMat, 0, 0.48, -0.04, 0.4, 0.09, 0.48);
+      addPart(equipGroup, box, padMat, 0, 0.92, -0.26, 0.36, 0.64, 0.08, 0.12);
+      addPart(equipGroup, box, frameMat, 0, 0.24, -0.06, 0.1, 0.48, 0.1);
+      if (sc === "seated_leg_curl") {
+        addPart(equipGroup, cyl, padMat, 0, 0.68, 0.14, 0.058, 0.42, 0.058, 0, 0, Math.PI / 2);
+      }
+      const pivotKnee = new THREE.Vector3(-0.22, 0.5, 0.32);
+      const leverArm = createDynamicLink(0.02, frameMat);
+      const shinRoller = addPart(stageGroup, cyl, accentMat, 0, 0, 0, 0.052, 0.44, 0.052, 0, 0, Math.PI / 2);
+      const aL = new THREE.Vector3(), aR = new THREE.Vector3(), midA = new THREE.Vector3();
+      dynamicUpdaters.push(() => {
+        getStagePos(leftLeg.ankle, aL); getStagePos(rightLeg.ankle, aR);
+        midA.lerpVectors(aL, aR, 0.5);
+        midA.z += sc === "leg_extension" ? 0.07 : -0.07;
+        shinRoller.position.copy(midA);
+        updateDynamicLink(leverArm, pivotKnee, midA);
+      });
+    } else if (sc === "lying_leg_curl") {
+      buildCableTower(-0.78, 0.1, 1.45, 1);
+      addPart(equipGroup, box, padMat, 0, 0.46, 0, 0.38, 0.09, 1.38);
+      addPart(equipGroup, box, frameMat, 0, 0.23, -0.42, 0.09, 0.46, 0.09);
+      addPart(equipGroup, box, frameMat, 0, 0.23,  0.42, 0.09, 0.46, 0.09);
+      const pivot = new THREE.Vector3(-0.22, 0.48, 0.45);
+      const lever = createDynamicLink(0.02, frameMat);
+      const roller = addPart(stageGroup, cyl, accentMat, 0, 0, 0, 0.05, 0.42, 0.05, 0, 0, Math.PI / 2);
+      const aL = new THREE.Vector3(), aR = new THREE.Vector3(), midA = new THREE.Vector3();
+      dynamicUpdaters.push(() => {
+        getStagePos(leftLeg.ankle, aL); getStagePos(rightLeg.ankle, aR);
+        midA.lerpVectors(aL, aR, 0.5); midA.y += 0.07;
+        roller.position.copy(midA);
+        updateDynamicLink(lever, pivot, midA);
+      });
+    } else if (sc === "adductor_machine") {
+      buildCableTower(0, -0.78, 1.65, 1);
+      addPart(equipGroup, box, padMat, 0, 0.48, -0.04, 0.4, 0.09, 0.46);
+      addPart(equipGroup, box, padMat, 0, 0.9, -0.25, 0.36, 0.62, 0.08, 0.12);
+      addPart(equipGroup, box, frameMat, 0, 0.24, -0.06, 0.1, 0.48, 0.1);
+      const padL = addPart(stageGroup, box, accentMat, 0, 0, 0, 0.06, 0.16, 0.22);
+      const padR = addPart(stageGroup, box, accentMat, 0, 0, 0, 0.06, 0.16, 0.22);
+      const kL = new THREE.Vector3(), kR = new THREE.Vector3();
+      dynamicUpdaters.push(() => {
+        getStagePos(leftLeg.knee, kL); getStagePos(rightLeg.knee, kR);
+        padL.position.set(kL.x + 0.06, kL.y, kL.z);
+        padR.position.set(kR.x - 0.06, kR.y, kR.z);
+      });
+    } else if (sc === "calf_raise") {
+      buildCableTower(0, -0.68, 1.85, 1);
+      addPart(equipGroup, box, frameMat, 0, 0.06, 0.08, 0.46, 0.12, 0.26);
+      customSled = new THREE.Group();
+      equipGroup.add(customSled);
+      addPart(customSled, box, padMat, -0.17, 0, 0, 0.12, 0.08, 0.28);
+      addPart(customSled, box, padMat,  0.17, 0, 0, 0.12, 0.08, 0.28);
+      addPart(customSled, box, frameMat, 0, 0.05, -0.26, 0.46, 0.06, 0.46);
+    } else if (sc === "hyperextension") {
+      // Bancă Roman Chair 45° reală
+      addPart(equipGroup, box, frameMat, 0, 0.56, -0.15, 0.1, 1.18, 0.08, 0.68);
+      addPart(equipGroup, box, padMat, 0, 0.94, 0.08, 0.42, 0.12, 0.24, 0.45);
+      addPart(equipGroup, cyl, padMat, 0, 0.24, -0.44, 0.05, 0.44, 0.05, 0, 0, Math.PI / 2);
+      addPart(equipGroup, box, frameMat, 0, 0.03, -0.12, 0.56, 0.06, 0.95);
+    } else if (sc === "deadlift" || sc === "bent_over_row" || sc === "overhead_press") {
+      if (mode === "supported") {
+        addPart(equipGroup, box, padMat, 0, 0.88, 0.24, 0.34, 0.56, 0.08, -0.62);
+        addPart(equipGroup, box, frameMat, 0, 0.44, 0.34, 0.09, 0.88, 0.09);
+      } else if (mode === "db" && sc === "bent_over_row") {
+        addPart(equipGroup, box, padMat, 0, 0.48, 0.34, 0.34, 0.08, 0.86);
+        addPart(equipGroup, box, frameMat, 0, 0.24, 0.34, 0.08, 0.48, 0.08);
+      }
+      if (mode === "db") {
+        if (sc === "overhead_press") {
+          addPart(equipGroup, box, padMat, 0, 0.48, -0.02, 0.36, 0.08, 0.44);
+          addPart(equipGroup, box, padMat, 0, 0.88, -0.22, 0.32, 0.62, 0.08, 0.08);
+        }
+        leftArm.hand.add(build3DDumbbell());
+        rightArm.hand.add(build3DDumbbell());
+      } else {
+        handLockedBar = build3DBar("olympic", sc === "overhead_press" ? 0.16 : 0.22);
+        stageGroup.add(handLockedBar);
+      }
+    } else if (sc === "preacher_curl") {
+      // Bancă Preacher / Aparat Scott
+      if (mode === "machine") buildCableTower(0, 0.78, 1.35, -1);
+      addPart(equipGroup, box, padMat, 0, 0.48, -0.18, 0.36, 0.08, 0.38);
+      addPart(equipGroup, box, padMat, 0, 0.94, 0.26, 0.48, 0.34, 0.07, -0.58);
+      addPart(equipGroup, box, frameMat, 0, 0.48, 0.28, 0.09, 0.92, 0.09);
+      addPart(equipGroup, box, frameMat, 0, 0.24, -0.18, 0.09, 0.48, 0.09);
+      handLockedBar = build3DBar("ez");
+      stageGroup.add(handLockedBar);
+    } else if (sc === "bicep_curl") {
+      if (mode === "ez") {
+        handLockedBar = build3DBar("ez");
+        stageGroup.add(handLockedBar);
+      } else {
+        leftArm.hand.add(build3DDumbbell());
+        rightArm.hand.add(build3DDumbbell());
+      }
+    } else if (sc === "lateral_raise" || sc === "front_raise") {
+      leftArm.hand.add(build3DDumbbell());
+      rightArm.hand.add(build3DDumbbell());
+    } else if (sc === "pushups") {
+      addPart(equipGroup, box, padMat, 0, 0.02, 0, 0.85, 0.03, 1.55);
+    }
+
+    // ------------------------------------------------------------------------
+    // D. CINEMATICĂ 3D PRECIZATĂ (CU ROTAȚII LATERALE CORECTE STÂNGA / DREAPTA)
+    // ------------------------------------------------------------------------
+    function applyPose(p) {
+      athlete.position.set(0, 0, 0);
+      athlete.rotation.set(0, 0, 0);
+      pelvis.position.set(0, 0.96, 0);
+      pelvis.rotation.set(0, 0, 0);
+      torso.rotation.set(0, 0, 0);
+      leftArm.shoulder.rotation.set(0, 0, -0.1);
+      rightArm.shoulder.rotation.set(0, 0, 0.1);
+      leftArm.elbow.rotation.set(-0.15, 0, 0);
+      rightArm.elbow.rotation.set(-0.15, 0, 0);
+      leftLeg.hip.rotation.set(0, 0, 0);
+      rightLeg.hip.rotation.set(0, 0, 0);
+      leftLeg.knee.rotation.set(0, 0, 0);
+      rightLeg.knee.rotation.set(0, 0, 0);
+
+      if (sc === "straight_arm_pulldown") {
+        athlete.position.set(0, 0, -0.22);
+        torso.rotation.x = 0.28;
+        leftArm.shoulder.rotation.set(-2.22 + p * 1.85, 0, -0.06);
+        rightArm.shoulder.rotation.set(-2.22 + p * 1.85, 0,  0.06);
+        leftArm.elbow.rotation.x = -0.14; rightArm.elbow.rotation.x = -0.14;
+      } else if (sc === "tricep_pushdown") {
+        athlete.position.set(0, 0, -0.18);
+        torso.rotation.x = 0.14;
+        leftArm.shoulder.rotation.set(-0.12, 0, -0.08);
+        rightArm.shoulder.rotation.set(-0.12, 0,  0.08);
+        leftArm.elbow.rotation.set(-1.95 + p * 1.78, 0, -p * 0.14);
+        rightArm.elbow.rotation.set(-1.95 + p * 1.78, 0,  p * 0.14);
+      } else if (sc === "face_pull") {
+        athlete.position.set(0, 0, -0.24);
+        torso.rotation.x = -0.06;
+        leftArm.shoulder.rotation.set(-1.55 + p * 0.15, 0, -0.12 - p * 1.05);
+        rightArm.shoulder.rotation.set(-1.55 + p * 0.15, 0,  0.12 + p * 1.05);
+        leftArm.elbow.rotation.x = -0.12 - p * 1.55;
+        rightArm.elbow.rotation.x = -0.12 - p * 1.55;
+      } else if (sc === "overhead_tricep_ext") {
+        athlete.position.set(0, 0, 0.24);
+        torso.rotation.x = 0.24;
+        leftArm.shoulder.rotation.set(-2.42, 0, -0.1);
+        rightArm.shoulder.rotation.set(-2.42, 0,  0.1);
+        leftArm.elbow.rotation.x = -1.78 + p * 1.62;
+        rightArm.elbow.rotation.x = -1.78 + p * 1.62;
+      } else if (sc === "lat_pulldown") {
+        pelvis.position.set(0, 0.56, -0.05);
+        leftLeg.hip.rotation.x = -1.45; rightLeg.hip.rotation.x = -1.45;
+        leftLeg.knee.rotation.x = 1.45; rightLeg.knee.rotation.x = 1.45;
+        leftArm.shoulder.rotation.set(-2.95 + p * 1.45, 0, -0.35 - p * 0.5);
+        rightArm.shoulder.rotation.set(-2.95 + p * 1.45, 0,  0.35 + p * 0.5);
+        leftArm.elbow.rotation.x = -0.12 - p * 1.68;
+        rightArm.elbow.rotation.x = -0.12 - p * 1.68;
+      } else if (sc === "seated_cable_row") {
+        pelvis.position.set(0, 0.56, -0.32);
+        torso.rotation.x = 0.12 - p * 0.16;
+        leftLeg.hip.rotation.x = -1.35; rightLeg.hip.rotation.x = -1.35;
+        leftLeg.knee.rotation.x = 0.45; rightLeg.knee.rotation.x = 0.45;
+        leftArm.shoulder.rotation.set(-1.38 + p * 1.68, 0, -0.1);
+        rightArm.shoulder.rotation.set(-1.38 + p * 1.68, 0,  0.1);
+        leftArm.elbow.rotation.x = -0.12 - p * 1.52;
+        rightArm.elbow.rotation.x = -0.12 - p * 1.52;
+      } else if (sc === "cable_fly") {
+        if (mode === "pecdeck") {
+          pelvis.position.set(0, 0.56, -0.02);
+          leftLeg.hip.rotation.x = -1.45; rightLeg.hip.rotation.x = -1.45;
+          leftLeg.knee.rotation.x = 1.45; rightLeg.knee.rotation.x = 1.45;
+        } else {
+          athlete.position.set(0, 0, 0.18);
+          torso.rotation.x = mode === "high" ? 0.24 : 0.12;
+        }
+        const spread = 1.22 - p * 1.1;
+        const pitch = mode === "high" ? -1.15 : -1.5;
+        leftArm.shoulder.rotation.set(pitch, 0, -spread);
+        rightArm.shoulder.rotation.set(pitch, 0,  spread);
+        leftArm.elbow.rotation.x = -0.32; rightArm.elbow.rotation.x = -0.32;
+      } else if (sc === "rear_delt_fly") {
+        pelvis.position.set(0, 0.56, -0.02);
+        leftLeg.hip.rotation.x = -1.45; rightLeg.hip.rotation.x = -1.45;
+        leftLeg.knee.rotation.x = 1.45; rightLeg.knee.rotation.x = 1.45;
+        const spread = 0.18 + p * 1.2;
+        leftArm.shoulder.rotation.set(-1.5, 0, -spread);
+        rightArm.shoulder.rotation.set(-1.5, 0,  spread);
+      } else if (sc === "bench_press" || sc === "skullcrusher") {
+        athlete.position.set(0, 0.58, -0.04);
+        athlete.rotation.x = -Math.PI / 2;
+        leftLeg.hip.rotation.x = 1.15; rightLeg.hip.rotation.x = 1.15;
+        leftLeg.knee.rotation.x = 1.35; rightLeg.knee.rotation.x = 1.35;
+        if (sc === "bench_press") {
+          const flare = mode === "close_grip" ? 0.22 : 0.72;
+          leftArm.shoulder.rotation.set(-0.98 - p * 0.58, 0, -(flare - p * (flare - 0.12)));
+          rightArm.shoulder.rotation.set(-0.98 - p * 0.58, 0,  (flare - p * (flare - 0.12)));
+          leftArm.elbow.rotation.x = -1.28 + p * 1.12;
+          rightArm.elbow.rotation.x = -1.28 + p * 1.12;
+        } else {
+          leftArm.shoulder.rotation.set(-1.62, 0, -0.08);
+          rightArm.shoulder.rotation.set(-1.62, 0,  0.08);
+          leftArm.elbow.rotation.x = -1.78 + p * 1.56;
+          rightArm.elbow.rotation.x = -1.78 + p * 1.56;
+        }
+      } else if (sc === "incline_press") {
+        pelvis.position.set(0, 0.54, 0.14);
+        torso.rotation.x = -0.52;
+        leftLeg.hip.rotation.x = -1.35; rightLeg.hip.rotation.x = -1.35;
+        leftLeg.knee.rotation.x = 1.35; rightLeg.knee.rotation.x = 1.35;
+        leftArm.shoulder.rotation.set(-1.25 - p * 0.72, 0, -(0.62 - p * 0.45));
+        rightArm.shoulder.rotation.set(-1.25 - p * 0.72, 0,  (0.62 - p * 0.45));
+        leftArm.elbow.rotation.x = -1.38 + p * 1.18;
+        rightArm.elbow.rotation.x = -1.38 + p * 1.18;
+      } else if (sc === "chest_press_machine") {
+        pelvis.position.set(0, 0.55, 0.08);
+        torso.rotation.x = -0.1;
+        leftLeg.hip.rotation.x = -1.45; rightLeg.hip.rotation.x = -1.45;
+        leftLeg.knee.rotation.x = 1.45; rightLeg.knee.rotation.x = 1.45;
+        leftArm.shoulder.rotation.set(-0.72 - p * 0.78, 0, -(0.72 - p * 0.56));
+        rightArm.shoulder.rotation.set(-0.72 - p * 0.78, 0,  (0.72 - p * 0.56));
+        leftArm.elbow.rotation.x = -1.35 + p * 1.16;
+        rightArm.elbow.rotation.x = -1.35 + p * 1.16;
+      } else if (sc === "pushups") {
+        athlete.position.set(0, 0.34 + p * 0.26, 0.12);
+        athlete.rotation.x = Math.PI / 2 - (0.14 + p * 0.14);
+        leftArm.shoulder.rotation.set(-1.35 - p * 0.2, 0, -(0.48 - p * 0.24));
+        rightArm.shoulder.rotation.set(-1.35 - p * 0.2, 0,  (0.48 - p * 0.24));
+        leftArm.elbow.rotation.x = -1.52 + p * 1.32;
+        rightArm.elbow.rotation.x = -1.52 + p * 1.32;
+      } else if (sc === "dips") {
+        pelvis.position.set(0, 0.84 + p * 0.28, 0);
+        torso.rotation.x = mode === "chest" ? 0.34 : 0.08;
+        leftLeg.knee.rotation.x = 1.15; rightLeg.knee.rotation.x = 1.15;
+        leftArm.shoulder.rotation.set(0.62 - p * 0.52, 0, -0.2);
+        rightArm.shoulder.rotation.set(0.62 - p * 0.52, 0,  0.2);
+        leftArm.elbow.rotation.x = -1.52 + p * 1.32;
+        rightArm.elbow.rotation.x = -1.52 + p * 1.32;
+      } else if (sc === "pullup") {
+        pelvis.position.set(0, 1.06 + p * 0.38, 0);
+        leftLeg.knee.rotation.x = 0.92; rightLeg.knee.rotation.x = 0.92;
+        leftArm.shoulder.rotation.set(-2.95 + p * 1.4, 0, -0.35 - p * 0.45);
+        rightArm.shoulder.rotation.set(-2.95 + p * 1.4, 0,  0.35 + p * 0.45);
+        leftArm.elbow.rotation.x = -0.15 - p * 1.72;
+        rightArm.elbow.rotation.x = -0.15 - p * 1.72;
+        if (assistPad) assistPad.position.y = 0.56 + p * 0.38;
+      } else if (sc === "bent_over_row") {
+        torso.rotation.x = 0.72;
+        leftLeg.hip.rotation.x = -0.24; rightLeg.hip.rotation.x = -0.24;
+        leftLeg.knee.rotation.x = 0.24; rightLeg.knee.rotation.x = 0.24;
+        leftArm.shoulder.rotation.set(-0.72 + p * 1.18, 0, -0.12);
+        rightArm.shoulder.rotation.set(-0.72 + p * 1.18, 0,  0.12);
+        leftArm.elbow.rotation.x = -0.12 - p * 1.56;
+        rightArm.elbow.rotation.x = -0.12 - p * 1.56;
+      } else if (sc === "squat") {
+        pelvis.position.set(0, 0.96 - p * 0.36, -p * 0.12);
+        torso.rotation.x = 0.12 + p * 0.26;
+        leftLeg.hip.rotation.x = -p * 1.36; rightLeg.hip.rotation.x = -p * 1.36;
+        leftLeg.knee.rotation.x = p * 1.82; rightLeg.knee.rotation.x = p * 1.82;
+        leftArm.shoulder.rotation.set(-0.75, 0, -1.05); rightArm.shoulder.rotation.set(-0.75, 0, 1.05);
+        leftArm.elbow.rotation.x = -1.72; rightArm.elbow.rotation.x = -1.72;
+      } else if (sc === "hack_squat") {
+        const slide = p * 0.38;
+        athlete.position.set(0, 0.04, 0.06);
+        pelvis.position.set(0, 0.96 - slide * 0.82, -0.05 - slide * 0.52);
+        torso.rotation.x = -0.52;
+        leftLeg.hip.rotation.x = -0.22 - p * 1.15; rightLeg.hip.rotation.x = -0.22 - p * 1.15;
+        leftLeg.knee.rotation.x = 0.22 + p * 1.65; rightLeg.knee.rotation.x = 0.22 + p * 1.65;
+        if (customSled) customSled.position.set(0, 1.24 - slide * 0.82, -0.26 - slide * 0.52);
+      } else if (sc === "leg_press") {
+        athlete.position.set(0, 0.44, -0.18);
+        athlete.rotation.x = -0.82;
+        leftLeg.hip.rotation.x = -0.45 - p * 0.85; rightLeg.hip.rotation.x = -0.45 - p * 0.85;
+        leftLeg.knee.rotation.x = 0.18 + p * 1.48; rightLeg.knee.rotation.x = 0.18 + p * 1.48;
+        if (customSled) customSled.position.set(0, 1.18 - p * 0.34, 0.68 - p * 0.32);
+      } else if (sc === "deadlift") {
+        const bend = 1.0 - p;
+        pelvis.position.set(0, 0.96 - bend * 0.14, -bend * 0.14);
+        torso.rotation.x = bend * 1.02;
+        leftLeg.hip.rotation.x = -bend * 0.42; rightLeg.hip.rotation.x = -bend * 0.42;
+        leftLeg.knee.rotation.x = bend * 0.52; rightLeg.knee.rotation.x = bend * 0.52;
+        leftArm.shoulder.rotation.set(-bend * 0.98, 0, -0.08);
+        rightArm.shoulder.rotation.set(-bend * 0.98, 0,  0.08);
+      } else if (sc === "hyperextension") {
+        pelvis.position.set(0, 0.94, 0.04);
+        leftLeg.hip.rotation.x = 0.58; rightLeg.hip.rotation.x = 0.58;
+        torso.rotation.x = 1.08 - p * 1.02;
+        leftArm.shoulder.rotation.set(-0.65, 0, -0.32); rightArm.shoulder.rotation.set(-0.65, 0, 0.32);
+        leftArm.elbow.rotation.x = -1.8; rightArm.elbow.rotation.x = -1.8;
+      } else if (sc === "leg_extension") {
+        pelvis.position.set(0, 0.56, -0.02);
+        leftLeg.hip.rotation.x = -1.48; rightLeg.hip.rotation.x = -1.48;
+        leftLeg.knee.rotation.x = 1.48 - p * 1.38; rightLeg.knee.rotation.x = 1.48 - p * 1.38;
+      } else if (sc === "seated_leg_curl") {
+        pelvis.position.set(0, 0.56, -0.02);
+        leftLeg.hip.rotation.x = -1.48; rightLeg.hip.rotation.x = -1.48;
+        leftLeg.knee.rotation.x = 0.22 + p * 1.46; rightLeg.knee.rotation.x = 0.22 + p * 1.46;
+      } else if (sc === "lying_leg_curl") {
+        athlete.position.set(0, 0.58, 0);
+        athlete.rotation.x = Math.PI / 2;
+        leftLeg.knee.rotation.x = 0.14 + p * 1.62; rightLeg.knee.rotation.x = 0.14 + p * 1.62;
+      } else if (sc === "adductor_machine") {
+        pelvis.position.set(0, 0.56, -0.02);
+        const spread = 0.48 - p * 0.42;
+        leftLeg.hip.rotation.set(-1.46, 0, -spread);
+        rightLeg.hip.rotation.set(-1.46, 0,  spread);
+        leftLeg.knee.rotation.x = 1.46; rightLeg.knee.rotation.x = 1.46;
+      } else if (sc === "calf_raise") {
+        pelvis.position.set(0, 1.04 + p * 0.14, 0.04);
+        if (customSled) customSled.position.set(0, 1.54 + p * 0.14, 0.02);
+      } else if (sc === "overhead_press") {
+        if (mode !== "barbell") {
+          pelvis.position.set(0, 0.56, -0.02);
+          leftLeg.hip.rotation.x = -1.45; rightLeg.hip.rotation.x = -1.45;
+          leftLeg.knee.rotation.x = 1.45; rightLeg.knee.rotation.x = 1.45;
+        }
+        leftArm.shoulder.rotation.set(-1.55 - p * 1.42, 0, -(0.68 - p * 0.44));
+        rightArm.shoulder.rotation.set(-1.55 - p * 1.42, 0,  (0.68 - p * 0.44));
+        leftArm.elbow.rotation.x = -1.62 + p * 1.46;
+        rightArm.elbow.rotation.x = -1.62 + p * 1.46;
+      } else if (sc === "lateral_raise") {
+        if (mode === "cable") {
+          leftArm.shoulder.rotation.set(-0.08, 0, -0.14);
+          rightArm.shoulder.rotation.set(-0.08, 0, 0.16 + p * 1.38);
+        } else {
+          leftArm.shoulder.rotation.set(-0.08, 0, -0.16 - p * 1.38);
+          rightArm.shoulder.rotation.set(-0.08, 0,  0.16 + p * 1.38);
+        }
+      } else if (sc === "front_raise") {
+        leftArm.shoulder.rotation.set(-0.12 - p * 1.45, 0, -0.08);
+        rightArm.shoulder.rotation.set(-0.12 - p * 1.45, 0,  0.08);
+      } else if (sc === "bicep_curl" || sc === "preacher_curl") {
+        if (sc === "preacher_curl") {
+          pelvis.position.set(0, 0.56, -0.16);
+          torso.rotation.x = 0.28;
+          leftLeg.hip.rotation.x = -1.45; rightLeg.hip.rotation.x = -1.45;
+          leftLeg.knee.rotation.x = 1.45; rightLeg.knee.rotation.x = 1.45;
+        }
+        const shX = sc === "preacher_curl" ? -0.78 : -0.08;
+        leftArm.shoulder.rotation.set(shX, 0, -0.08);
+        rightArm.shoulder.rotation.set(shX, 0,  0.08);
+        leftArm.elbow.rotation.x = -0.22 - p * 1.88;
+        rightArm.elbow.rotation.x = -0.22 - p * 1.88;
+      }
+    }
+
+    // Unghi optim 3/4 lateral care arată simultan sportivul, mușchii și aparatul!
+    const isSideShowcase = ["straight_arm_pulldown", "tricep_pushdown", "face_pull", "overhead_tricep_ext", "seated_cable_row", "bench_press", "incline_press", "chest_press_machine", "hack_squat", "leg_press", "leg_extension", "seated_leg_curl", "lying_leg_curl", "deadlift", "hyperextension", "preacher_curl"].includes(sc);
+    const isBackShowcase = ["pullup", "lat_pulldown", "rear_delt_fly"].includes(sc);
+    const defaultRotY = isSideShowcase ? -1.08 : isBackShowcase ? 2.5 : -0.52;
+
+    let targetRotY = defaultRotY;
+    let targetRotX = 0.1;
+    let isDragging = false, prevX = 0, prevY = 0, velY = 0;
+    let paused = false, slowMo = false, phase = 0;
+
+    stageGroup.rotation.y = targetRotY;
+
+    ["touchstart", "touchmove", "touchend"].forEach((evt) => {
+      canvasSlot.addEventListener(evt, (e) => e.stopPropagation(), { passive: true });
+    });
+
+    canvasSlot.addEventListener("pointerdown", (e) => {
+      canvasSlot.setPointerCapture?.(e.pointerId);
+      isDragging = true; prevX = e.clientX; prevY = e.clientY; velY = 0;
+    });
+    canvasSlot.addEventListener("pointermove", (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - prevX, dy = e.clientY - prevY;
+      prevX = e.clientX; prevY = e.clientY;
+      velY = dx * 0.011;
+      targetRotY += velY;
+      targetRotX = Math.max(-0.35, Math.min(0.45, targetRotX + dy * 0.006));
+    });
+    const endDrag = () => { isDragging = false; };
+    canvasSlot.addEventListener("pointerup", endDrag);
+    canvasSlot.addEventListener("pointercancel", endDrag);
+
+    const pauseBtn = container.querySelector('[data-tev-3d-pause="true"]');
+    if (pauseBtn) {
+      pauseBtn.onclick = (e) => { e.stopPropagation(); paused = !paused; pauseBtn.textContent = paused ? "▶" : "||"; };
+    }
+    const slowBtn = container.querySelector('[data-tev-3d-slow="true"]');
+    if (slowBtn) {
+      slowBtn.onclick = (e) => { e.stopPropagation(); slowMo = !slowMo; slowBtn.classList.toggle("is-on", slowMo); };
+    }
+    container.querySelectorAll("[data-tev-cam]").forEach((btn) => {
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        const c = btn.dataset.tevCam; velY = 0;
+        if (c === "front") { targetRotY = 0; targetRotX = 0.06; }
+        else if (c === "side") { targetRotY = -1.52; targetRotX = 0.08; }
+        else if (c === "back") { targetRotY = Math.PI; targetRotX = 0.08; }
+        else { targetRotY = defaultRotY; targetRotX = 0.1; }
+      };
+    });
+
+    const barL = new THREE.Vector3(), barR = new THREE.Vector3(), stackTop = new THREE.Vector3();
+    activeDetail3D = { renderer, envRT, rafId: 0 };
+    let lastTs = performance.now();
+
+    const animate = (now) => {
+      if (!activeDetail3D || !canvasSlot.isConnected) { destroyDetail3D(); return; }
+      activeDetail3D.rafId = requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+
+      if (!paused) phase += dt * (slowMo ? 1.15 : 2.35);
+      const rep = (1 - Math.cos(phase)) * 0.5;
+
+      applyPose(rep);
+      primaryMuscleMat.emissiveIntensity = 0.22 + rep * 0.54;
+
+      if (!isDragging && Math.abs(velY) > 0.0004) { targetRotY += velY; velY *= 0.93; }
+      stageGroup.rotation.y += (targetRotY - stageGroup.rotation.y) * 0.12;
+      stageGroup.rotation.x += (targetRotX - stageGroup.rotation.x) * 0.12;
+
+      // Actualizăm matricele înainte să legăm barele, cablurile și funia exact în mâini!
+      stageGroup.updateMatrixWorld(true);
+
+      if (handLockedBar) {
+        getStagePos(leftArm.hand, barL);
+        getStagePos(rightArm.hand, barR);
+        handLockedBar.position.lerpVectors(barL, barR, 0.5);
+      }
+
+      // Animăm stivele de greutăți și roțile de scripete live
+      for (const tw of animatedTowers) {
+        tw.movingStack.position.y = tw.stackBaseY + rep * 0.34;
+        tw.pulleyWheel.rotation.x = rep * 4.4;
+        stackTop.set(tw.movingStack.position.x, tw.movingStack.position.y + 0.42, tw.movingStack.position.z);
+        updateDynamicLink(tw.stackCable, tw.topAnchor, stackTop);
+      }
+
+      // Actualizăm toate cablurile dinamice, funia împletită și pârghiile aparatelor
+      for (const fn of dynamicUpdaters) fn();
+
+      renderer.render(scene, camera);
+    };
+    activeDetail3D.rafId = requestAnimationFrame(animate);
+    return true;
+  }
+
+  // --------------------------------------------------------------------------
+  // 4. DEFINIȚII SVG STUDIO & STILURI (FIX SUPRAPUNERE BADGE 3D CU PR!)
   // --------------------------------------------------------------------------
   function ensureSharedSvgDefs() {
-    if (document.getElementById("tev-shared-defs-v2")) return;
-    const old = document.getElementById("tev-shared-defs");
-    if (old) old.remove();
-
-    const ns = "http://www.w3.org/2000/svg";
-    const svg = document.createElementNS(ns, "svg");
-    svg.id = "tev-shared-defs-v2";
+    if (document.getElementById("tev-shared-defs-v4")) return;
+    ["tev-shared-defs", "tev-shared-defs-v2", "tev-shared-defs-v3"].forEach((id) => { const o = document.getElementById(id); if (o) o.remove(); });
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.id = "tev-shared-defs-v4";
     svg.setAttribute("aria-hidden", "true");
     svg.style.cssText = "position:fixed;width:0;height:0;opacity:0;pointer-events:none;";
     svg.innerHTML = `
       <defs>
-        <!-- Con subtil de lumină de studio de sus -->
-        <radialGradient id="tev-studio-spot" cx="50%" cy="18%" r="68%">
-          <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.075" />
-          <stop offset="55%" stop-color="#FF3B30" stop-opacity="0.035" />
-          <stop offset="100%" stop-color="#0A0B0F" stop-opacity="0" />
-        </radialGradient>
-
-        <!-- Umbră realistă la baza aparatului / sportivului -->
-        <radialGradient id="tev-floor-shadow" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#000000" stop-opacity="0.68" />
-          <stop offset="65%" stop-color="#000000" stop-opacity="0.28" />
-          <stop offset="100%" stop-color="#000000" stop-opacity="0" />
-        </radialGradient>
-
-        <!-- Corp uman sculptural argintiu-titan cu iluminare 3D -->
-        <linearGradient id="tev-skin" x1="12%" y1="0%" x2="88%" y2="100%">
-          <stop offset="0%" stop-color="#D4DCE8" />
-          <stop offset="44%" stop-color="#96A3B8" />
-          <stop offset="82%" stop-color="#5E6A7F" />
-          <stop offset="100%" stop-color="#404A5C" />
+        <linearGradient id="tev-body-grad" x1="10%" y1="0%" x2="90%" y2="100%">
+          <stop offset="0%" stop-color="#5B677D" /><stop offset="50%" stop-color="#343C4C" /><stop offset="100%" stop-color="#1A1F2B" />
         </linearGradient>
-
-        <linearGradient id="tev-skin-back" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#929EB3" />
-          <stop offset="60%" stop-color="#586478" />
-          <stop offset="100%" stop-color="#374050" />
+        <linearGradient id="tev-muscle-idle" x1="15%" y1="0%" x2="85%" y2="100%">
+          <stop offset="0%" stop-color="#8A96AD" /><stop offset="52%" stop-color="#5C677B" /><stop offset="100%" stop-color="#373F4E" />
         </linearGradient>
-
-        <!-- Mușchi țintit PRINCIPAL: roșu anatomic CU STRIAȚII DE FIBRE MUSCULARE -->
         <pattern id="tev-red-striated" width="4.6" height="4.6" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
-          <rect width="4.6" height="4.6" fill="#E31E2D" />
+          <rect width="4.6" height="4.6" fill="#E61E2A" />
           <line x1="0" y1="0" x2="0" y2="4.6" stroke="#8F0B17" stroke-width="1.35" />
-          <line x1="2.3" y1="0" x2="2.3" y2="4.6" stroke="#FF7466" stroke-width="0.85" opacity="0.78" />
+          <line x1="2.3" y1="0" x2="2.3" y2="4.6" stroke="#FF7466" stroke-width="0.85" opacity="0.8" />
         </pattern>
-
-        <!-- Mușchi SECUNDAR (sinergist): coral anatomic discret striat -->
         <pattern id="tev-red-sec-striated" width="4.8" height="4.8" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
           <rect width="4.8" height="4.8" fill="#C94636" fill-opacity="0.78" />
           <line x1="0" y1="0" x2="0" y2="4.8" stroke="#7E1F16" stroke-width="1.05" opacity="0.62" />
         </pattern>
-
-        <!-- Oțel periat pentru aparate -->
-        <linearGradient id="tev-steel" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stop-color="#374151" />
-          <stop offset="38%" stop-color="#6B788D" />
-          <stop offset="72%" stop-color="#475569" />
-          <stop offset="100%" stop-color="#27303F" />
-        </linearGradient>
-
-        <!-- Tapițerie mată cu reflexie fină sus -->
-        <linearGradient id="tev-pad" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stop-color="#323846" />
-          <stop offset="28%" stop-color="#212530" />
-          <stop offset="100%" stop-color="#12141B" />
-        </linearGradient>
-
-        <!-- Siluetă & mușchi pentru Harta Anatomică Completă (Față + Spate) -->
-        <linearGradient id="tev-body-grad" x1="10%" y1="0%" x2="90%" y2="100%">
-          <stop offset="0%" stop-color="#535D70" />
-          <stop offset="50%" stop-color="#363D4C" />
-          <stop offset="100%" stop-color="#202530" />
-        </linearGradient>
-        <linearGradient id="tev-muscle-idle" x1="15%" y1="0%" x2="85%" y2="100%">
-          <stop offset="0%" stop-color="#8793A8" />
-          <stop offset="52%" stop-color="#5E687B" />
-          <stop offset="100%" stop-color="#3D4452" />
-        </linearGradient>
       </defs>
     `;
     document.body.appendChild(svg);
   }
 
-  // --------------------------------------------------------------------------
-  // 4. STILURI ANATOMICAL STUDIO 2.0 + KEYFRAMES BIOMECANICE
-  // --------------------------------------------------------------------------
   function injectStyles() {
-    if (document.getElementById("tev-visual-styles-v2")) return;
-    const old = document.getElementById("tev-visual-styles");
-    if (old) old.remove();
-
+    if (document.getElementById("tev-visual-styles-v4")) return;
+    ["tev-visual-styles", "tev-visual-styles-v2", "tev-visual-styles-v3"].forEach((id) => { const o = document.getElementById(id); if (o) o.remove(); });
     const style = document.createElement("style");
-    style.id = "tev-visual-styles-v2";
+    style.id = "tev-visual-styles-v4";
     style.textContent = `
-      .bg-white:has(> .tev-stage),
-      .swap-alt-thumb:has(> .tev-stage) {
-        background: #101116 !important;
-        border-color: rgba(255, 255, 255, 0.06) !important;
-        padding: 0 !important;
-        overflow: hidden !important;
+      .bg-white:has(> .tev-stage), .swap-alt-thumb:has(> .tev-stage) {
+        background: #0F1016 !important; border-color: rgba(255, 255, 255, 0.06) !important; padding: 0 !important; overflow: hidden !important;
       }
-
-      img.tev-real-media {
-        filter: none !important;
-        mix-blend-mode: normal !important;
-        background-color: #FFFFFF !important;
-        width: 100% !important;
-        height: 100% !important;
-        object-fit: contain !important;
-        display: block !important;
-      }
+      img.tev-real-media { filter: none !important; width: 100% !important; height: 100% !important; object-fit: contain !important; display: block !important; }
 
       .tev-stage {
-        position: relative;
-        width: 100%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
+        position: relative; width: 100%; display: flex; align-items: center; justify-content: center;
         background:
-          radial-gradient(ellipse 70% 55% at 50% 24%, rgba(255, 255, 255, 0.045) 0%, transparent 65%),
-          radial-gradient(ellipse 68% 58% at 50% 58%, rgba(235, 35, 45, 0.09) 0%, #121319 66%, #0B0C10 100%);
-        overflow: hidden;
-        user-select: none;
-        -webkit-tap-highlight-color: transparent;
+          radial-gradient(ellipse 74% 56% at 50% 22%, rgba(255, 255, 255, 0.05) 0%, transparent 65%),
+          radial-gradient(ellipse 68% 58% at 50% 62%, rgba(235, 38, 42, 0.11) 0%, #111319 66%, #090A0E 100%);
+        overflow: hidden; user-select: none; -webkit-tap-highlight-color: transparent;
       }
+      .tev-card-stage { height: 204px; padding: 12px 10px 18px; border-bottom: 1px solid rgba(255, 255, 255, 0.055); }
+      .tev-detail-stage { height: 325px; padding: 0; border-bottom: 1px solid rgba(255, 255, 255, 0.075); }
+      .tev-picker-stage { height: 100%; min-height: 116px; padding: 6px; border-radius: 12px 12px 0 0; }
+      .tev-thumb-stage { width: 100%; height: 100%; padding: 3px; border-radius: inherit; }
 
-      .tev-card-stage {
-        height: 204px;
-        padding: 10px 8px 14px;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.055);
+      .tev-3d-slot { width: 100%; height: 100%; cursor: grab; touch-action: none; }
+      .tev-3d-slot:active { cursor: grabbing; }
+      .tev-3d-slot canvas { width: 100% !important; height: 100% !important; display: block; }
+
+      /* Mutat jos-dreapta ca să nu se mai suprapună NICIODATĂ peste badge-ul verde PR din dreapta-sus */
+      .tev-3d-badge {
+        position: absolute; bottom: 9px; right: 9px; z-index: 6;
+        padding: 3px 8px; border-radius: 999px;
+        background: rgba(var(--tp-accent-rgb, 255, 77, 0), 0.18);
+        border: 1px solid rgba(var(--tp-accent-rgb, 255, 77, 0), 0.45);
+        color: var(--tp-accent-soft, #FF8A4C);
+        font-size: 9px; font-weight: 800; letter-spacing: 0.06em;
+        backdrop-filter: blur(8px);
       }
-
-      .tev-detail-stage {
-        height: 264px;
-        padding: 14px 12px 28px;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-      }
-
-      .tev-picker-stage {
-        height: 100%;
-        min-height: 116px;
-        padding: 5px;
-        border-radius: 12px 12px 0 0;
-      }
-
-      .tev-thumb-stage {
-        width: 100%;
-        height: 100%;
-        padding: 2px;
-        border-radius: inherit;
-      }
-
-      .tev-scene-svg {
-        width: 100%;
-        height: 100%;
-        max-width: 100%;
-        max-height: 100%;
-        display: block;
-      }
-
-      /* Aparate & Corp Sculptat */
-      .tev-eq-frame { fill: url(#tev-steel); stroke: rgba(15, 23, 42, 0.85); stroke-width: 0.9; }
-      .tev-eq-pad   { fill: url(#tev-pad); stroke: rgba(148, 163, 184, 0.28); stroke-width: 0.9; }
-      .tev-eq-plate { fill: #1A1E28; stroke: #94A3B8; stroke-width: 1.35; }
-      .tev-eq-bar   { stroke: #E2E8F0; stroke-width: 3.1; stroke-linecap: round; fill: none; }
-      .tev-eq-cable { stroke: rgba(203, 213, 225, 0.72); stroke-width: 1.45; stroke-linecap: round; fill: none; }
-      .tev-eq-floor { stroke: rgba(255, 255, 255, 0.12); stroke-width: 1.1; stroke-linecap: round; }
-      .tev-accent   { fill: #FF4D00; }
-
-      .tev-body      { fill: url(#tev-skin); stroke: rgba(12, 15, 22, 0.78); stroke-width: 0.95; stroke-linejoin: round; }
-      .tev-body-back { fill: url(#tev-skin-back); stroke: rgba(12, 15, 22, 0.78); stroke-width: 0.95; stroke-linejoin: round; }
-      .tev-shorts    { fill: #12141B; stroke: rgba(148, 163, 184, 0.28); stroke-width: 0.9; stroke-linejoin: round; }
-      .tev-shoe      { fill: #202532; stroke: rgba(148, 163, 184, 0.35); stroke-width: 0.85; }
-      .tev-hair      { fill: #1F2430; }
-
-      .tev-motion-cue {
-        fill: none;
-        stroke: rgba(255, 82, 82, 0.45);
-        stroke-width: 1.4;
-        stroke-linecap: round;
-        stroke-linejoin: round;
-        stroke-dasharray: 2.5 2.5;
-      }
-
-      /* Mușchi țintiți cu textură striată + puls fin */
-      .tev-red {
-        fill: url(#tev-red-striated);
-        stroke: #FF9C9E;
-        stroke-width: 0.9;
-        filter: drop-shadow(0 0 5px rgba(255, 36, 48, 0.72));
-        animation: tevRedPulse 2.6s ease-in-out infinite;
-      }
-      .tev-red-sec {
-        fill: url(#tev-red-sec-striated);
-        stroke: rgba(255, 160, 140, 0.55);
-        stroke-width: 0.72;
-      }
-
-      .tev-paused * { animation-play-state: paused !important; }
-
-      /* Butoane discrete din sticlă fumurie */
-      .tev-pause-btn {
-        position: absolute;
-        bottom: 8px;
-        right: 8px;
-        z-index: 6;
-        width: 26px;
-        height: 26px;
-        border-radius: 999px;
-        background: rgba(12, 13, 18, 0.72);
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        color: #D4D4D8;
-        font-size: 9px;
-        font-weight: 800;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        backdrop-filter: blur(10px);
-        -webkit-backdrop-filter: blur(10px);
-        transition: border-color 150ms ease, color 150ms ease, transform 120ms ease;
-      }
-      .tev-pause-btn:hover { border-color: rgba(255, 77, 0, 0.7); color: #FFF; }
-      .tev-pause-btn:active { transform: scale(0.92); }
 
       .tev-target-tag {
-        position: absolute;
-        bottom: 8px;
-        left: 8px;
-        z-index: 5;
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        padding: 3px 8px;
-        border-radius: 999px;
-        background: rgba(10, 11, 16, 0.74);
-        border: 1px solid rgba(255, 55, 65, 0.3);
-        color: #E4E4E7;
-        font-size: 9.5px;
-        font-weight: 700;
-        letter-spacing: 0.02em;
-        backdrop-filter: blur(8px);
-        -webkit-backdrop-filter: blur(8px);
-        pointer-events: none;
+        position: absolute; bottom: 9px; left: 9px; z-index: 6;
+        display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px;
+        background: rgba(9, 10, 15, 0.78); border: 1px solid rgba(255, 55, 65, 0.34);
+        color: #E4E4E7; font-size: 9.5px; font-weight: 700; backdrop-filter: blur(8px); pointer-events: none;
       }
-      .tev-target-dot {
-        width: 5.5px;
-        height: 5.5px;
-        border-radius: 999px;
-        background: #FF2E3B;
-        box-shadow: 0 0 6px #FF2E3B;
-      }
+      .tev-target-dot { width: 5.5px; height: 5.5px; border-radius: 999px; background: #FF2E3B; box-shadow: 0 0 6px #FF2E3B; }
 
       .tev-mode-switch {
-        position: absolute;
-        top: 12px;
-        left: 12px;
-        z-index: 6;
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        padding: 5px 11px;
-        border-radius: 11px;
-        background: rgba(10, 11, 16, 0.8);
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        color: #F5F5F7;
-        font-size: 11px;
-        font-weight: 700;
-        cursor: pointer;
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
+        position: absolute; top: 10px; left: 10px; z-index: 7;
+        display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 10px;
+        background: rgba(10, 11, 16, 0.82); border: 1px solid rgba(255, 255, 255, 0.14);
+        color: #F5F5F7; font-size: 10.5px; font-weight: 700; cursor: pointer; backdrop-filter: blur(12px);
       }
-      .tev-mode-switch:hover { border-color: #FF4D00; }
+      .tev-mode-switch:hover { border-color: var(--tp-accent, #FF4D00); }
 
-      /* Comutator global în Biblioteca Exerciții */
-      .tev-lib-toggle {
-        display: inline-flex;
-        align-items: center;
-        background: rgba(20, 20, 26, 0.92);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 13px;
-        padding: 3px;
-        gap: 3px;
+      .tev-3d-controls { position: absolute; top: 10px; right: 10px; z-index: 7; display: inline-flex; align-items: center; gap: 5px; }
+      .tev-ctrl-btn {
+        height: 28px; min-width: 28px; padding: 0 8px; border-radius: 9px;
+        background: rgba(10, 11, 16, 0.82); border: 1px solid rgba(255, 255, 255, 0.14);
+        color: #D4D4D8; font-size: 10px; font-weight: 800; cursor: pointer; backdrop-filter: blur(10px);
       }
-      .tev-lib-toggle-btn {
-        border: none;
-        background: transparent;
-        color: #8E8E93;
-        font-size: 11.5px;
-        font-weight: 700;
-        padding: 6px 11px;
-        border-radius: 10px;
-        cursor: pointer;
-        white-space: nowrap;
-        transition: background-color 150ms ease, color 150ms ease;
-      }
-      .tev-lib-toggle-btn.active {
-        background: linear-gradient(180deg, #FF5E1A 0%, #E64500 100%);
-        color: #FFFFFF;
-        box-shadow: 0 4px 12px -4px rgba(255, 77, 0, 0.55);
-      }
+      .tev-ctrl-btn.is-on { border-color: var(--tp-accent, #FF4D00); color: #FFF; background: rgba(var(--tp-accent-rgb, 255, 77, 0), 0.25); }
 
-      /* Harta anatomică completă Față + Spate */
-      .tev-figures-dual { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 100%; padding-bottom: 10px; }
+      .tev-cam-strip {
+        position: absolute; bottom: 9px; right: 9px; z-index: 7;
+        display: inline-flex; gap: 3px; padding: 2px; border-radius: 999px;
+        background: rgba(10, 11, 16, 0.8); border: 1px solid rgba(255, 255, 255, 0.12); backdrop-filter: blur(10px);
+      }
+      .tev-cam-pill { border: none; background: transparent; color: #A1A1AA; font-size: 9.5px; font-weight: 700; padding: 3px 7px; border-radius: 999px; cursor: pointer; }
+      .tev-cam-pill:hover { color: #FFF; background: rgba(255, 255, 255, 0.08); }
+
+      .tev-figures-dual { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 100%; padding: 8px 6px 14px; }
       .tev-fig-col { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; flex: 1; min-width: 0; }
-      .tev-svg-map { height: 100%; width: auto; max-width: 100%; overflow: visible; }
+      .tev-svg-map { height: 100%; width: auto; max-width: 100%; overflow: visible; filter: drop-shadow(0 8px 14px rgba(0,0,0,0.6)); }
       .tev-view-caption { font-size: 8.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.14em; color: #71717A; margin-top: 2px; }
-      .tev-silhouette { fill: url(#tev-body-grad); stroke: rgba(226, 232, 240, 0.32); stroke-width: 1.2; }
-      .tev-muscle { fill: url(#tev-muscle-idle); stroke: rgba(12, 15, 22, 0.7); stroke-width: 0.85; }
-      .tev-muscle.is-primary { fill: url(#tev-red-striated); stroke: #FF9C9E; stroke-width: 1.05; filter: drop-shadow(0 0 6px rgba(255, 38, 38, 0.72)); }
+      .tev-silhouette { fill: url(#tev-body-grad); stroke: rgba(226, 232, 240, 0.34); stroke-width: 1.25; }
+      .tev-muscle { fill: url(#tev-muscle-idle); stroke: rgba(12, 15, 22, 0.72); stroke-width: 0.85; }
+      .tev-muscle.is-primary { fill: url(#tev-red-striated); stroke: #FF9C9E; stroke-width: 1.05; filter: drop-shadow(0 0 6px rgba(255, 38, 38, 0.75)); }
       .tev-muscle.is-secondary { fill: url(#tev-red-sec-striated); stroke: rgba(255, 148, 120, 0.65); stroke-width: 0.85; }
-
-      /* ==================== KEYFRAMES BIOMECANICE FLUIDE ==================== */
-      @keyframes tevRedPulse {
-        0%, 100% { filter: drop-shadow(0 0 3px rgba(255, 36, 48, 0.48)); }
-        50%      { filter: drop-shadow(0 0 9px rgba(255, 42, 52, 0.96)); }
-      }
-
-      @keyframes tevPullupBody  { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-25px); } }
-      @keyframes tevPullupFA_L  { 0%, 100% { transform: rotate(10deg); }  50% { transform: rotate(42deg); } }
-      @keyframes tevPullupFA_R  { 0%, 100% { transform: rotate(-10deg); } 50% { transform: rotate(-42deg); } }
-      @keyframes tevPullupUA_L  { 0%, 100% { transform: rotate(-28deg); } 50% { transform: rotate(-92deg); } }
-      @keyframes tevPullupUA_R  { 0%, 100% { transform: rotate(28deg); }  50% { transform: rotate(92deg); } }
-      .a-pu-body { animation: tevPullupBody 2.6s ease-in-out infinite; }
-      .a-pu-fa-l { animation: tevPullupFA_L 2.6s ease-in-out infinite; }
-      .a-pu-fa-r { animation: tevPullupFA_R 2.6s ease-in-out infinite; }
-      .a-pu-ua-l { animation: tevPullupUA_L 2.6s ease-in-out infinite; }
-      .a-pu-ua-r { animation: tevPullupUA_R 2.6s ease-in-out infinite; }
-
-      @keyframes tevLatBar   { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(34px); } }
-      @keyframes tevLatStack { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-14px); } }
-      @keyframes tevLatUA_L  { 0%, 100% { transform: rotate(-145deg); } 50% { transform: rotate(-55deg); } }
-      @keyframes tevLatUA_R  { 0%, 100% { transform: rotate(145deg); }  50% { transform: rotate(55deg); } }
-      @keyframes tevLatFA_L  { 0%, 100% { transform: rotate(18deg); }   50% { transform: rotate(-105deg); } }
-      @keyframes tevLatFA_R  { 0%, 100% { transform: rotate(-18deg); }  50% { transform: rotate(105deg); } }
-      .a-lat-bar   { animation: tevLatBar   2.6s ease-in-out infinite; }
-      .a-lat-stack { animation: tevLatStack 2.6s ease-in-out infinite; }
-      .a-lat-ua-l  { animation: tevLatUA_L  2.6s ease-in-out infinite; }
-      .a-lat-ua-r  { animation: tevLatUA_R  2.6s ease-in-out infinite; }
-      .a-lat-fa-l  { animation: tevLatFA_L  2.6s ease-in-out infinite; }
-      .a-lat-fa-r  { animation: tevLatFA_R  2.6s ease-in-out infinite; }
-
-      @keyframes tevRowUA { 0%, 100% { transform: rotate(-18deg); } 50% { transform: rotate(42deg); } }
-      @keyframes tevRowFA { 0%, 100% { transform: rotate(12deg); }  50% { transform: rotate(-72deg); } }
-      @keyframes tevRowStack { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-16px); } }
-      .a-row-ua    { animation: tevRowUA 2.5s ease-in-out infinite; }
-      .a-row-fa    { animation: tevRowFA 2.5s ease-in-out infinite; }
-      .a-row-stack { animation: tevRowStack 2.5s ease-in-out infinite; }
-
-      @keyframes tevBorUA { 0%, 100% { transform: rotate(4deg); }   50% { transform: rotate(56deg); } }
-      @keyframes tevBorFA { 0%, 100% { transform: rotate(-4deg); }  50% { transform: rotate(-88deg); } }
-      .a-bor-ua { animation: tevBorUA 2.4s ease-in-out infinite; }
-      .a-bor-fa { animation: tevBorFA 2.4s ease-in-out infinite; }
-
-      @keyframes tevBenchUA { 0%, 100% { transform: rotate(18deg); }  50% { transform: rotate(-52deg); } }
-      @keyframes tevBenchFA { 0%, 100% { transform: rotate(-112deg); } 50% { transform: rotate(-28deg); } }
-      @keyframes tevBenchBar { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-30px); } }
-      .a-bp-ua  { animation: tevBenchUA  2.6s ease-in-out infinite; }
-      .a-bp-fa  { animation: tevBenchFA  2.6s ease-in-out infinite; }
-      .a-bp-bar { animation: tevBenchBar 2.6s ease-in-out infinite; }
-
-      @keyframes tevIncUA  { 0%, 100% { transform: rotate(22deg); }   50% { transform: rotate(-46deg); } }
-      @keyframes tevIncFA  { 0%, 100% { transform: rotate(-108deg); } 50% { transform: rotate(-20deg); } }
-      .a-inc-ua { animation: tevIncUA 2.6s ease-in-out infinite; }
-      .a-inc-fa { animation: tevIncFA 2.6s ease-in-out infinite; }
-
-      @keyframes tevCpmUA { 0%, 100% { transform: rotate(35deg); }   50% { transform: rotate(-18deg); } }
-      @keyframes tevCpmFA { 0%, 100% { transform: rotate(-115deg); } 50% { transform: rotate(-12deg); } }
-      .a-cpm-ua { animation: tevCpmUA 2.5s ease-in-out infinite; }
-      .a-cpm-fa { animation: tevCpmFA 2.5s ease-in-out infinite; }
-
-      @keyframes tevFlyL { 0%, 100% { transform: rotate(62deg); }  50% { transform: rotate(-14deg); } }
-      @keyframes tevFlyR { 0%, 100% { transform: rotate(-62deg); } 50% { transform: rotate(14deg); } }
-      .a-fly-l { animation: tevFlyL 2.6s ease-in-out infinite; }
-      .a-fly-r { animation: tevFlyR 2.6s ease-in-out infinite; }
-
-      @keyframes tevPushBody { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(15deg); } }
-      @keyframes tevPushUA   { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(36deg); } }
-      .a-push-body { animation: tevPushBody 2.5s ease-in-out infinite; }
-      .a-push-ua   { animation: tevPushUA   2.5s ease-in-out infinite; }
-
-      @keyframes tevDipBody { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(22px); } }
-      @keyframes tevDipUA   { 0%, 100% { transform: rotate(8deg); }   50% { transform: rotate(52deg); } }
-      @keyframes tevDipFA   { 0%, 100% { transform: rotate(-8deg); }  50% { transform: rotate(-78deg); } }
-      .a-dip-body { animation: tevDipBody 2.5s ease-in-out infinite; }
-      .a-dip-ua   { animation: tevDipUA   2.5s ease-in-out infinite; }
-      .a-dip-fa   { animation: tevDipFA   2.5s ease-in-out infinite; }
-
-      @keyframes tevSqTorso { 0%, 100% { transform: translate(0px, 0px) rotate(4deg); } 50% { transform: translate(-14px, 30px) rotate(24deg); } }
-      @keyframes tevSqThigh { 0%, 100% { transform: rotate(6deg); }  50% { transform: rotate(-68deg); } }
-      @keyframes tevSqShin  { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(84deg); } }
-      .a-sq-torso { animation: tevSqTorso 2.8s ease-in-out infinite; }
-      .a-sq-thigh { animation: tevSqThigh 2.8s ease-in-out infinite; }
-      .a-sq-shin  { animation: tevSqShin  2.8s ease-in-out infinite; }
-
-      @keyframes tevHackSled { 0%, 100% { transform: translate(0px, 0px); } 50% { transform: translate(-22px, 22px); } }
-      @keyframes tevLpSled   { 0%, 100% { transform: translate(0px, 0px); } 50% { transform: translate(-20px, 18px); } }
-      @keyframes tevLpThigh  { 0%, 100% { transform: rotate(-36deg); } 50% { transform: rotate(-76deg); } }
-      @keyframes tevLpShin   { 0%, 100% { transform: rotate(10deg); }  50% { transform: rotate(78deg); } }
-      .a-hack-sled { animation: tevHackSled 2.7s ease-in-out infinite; }
-      .a-lp-sled   { animation: tevLpSled   2.7s ease-in-out infinite; }
-      .a-lp-thigh  { animation: tevLpThigh  2.7s ease-in-out infinite; }
-      .a-lp-shin   { animation: tevLpShin   2.7s ease-in-out infinite; }
-
-      @keyframes tevLegExt   { 0%, 100% { transform: rotate(8deg); }   50% { transform: rotate(-76deg); } }
-      @keyframes tevLegCurlS { 0%, 100% { transform: rotate(-68deg); } 50% { transform: rotate(18deg); } }
-      @keyframes tevLegCurlL { 0%, 100% { transform: rotate(6deg); }   50% { transform: rotate(-92deg); } }
-      @keyframes tevAddL     { 0%, 100% { transform: rotate(22deg); }  50% { transform: rotate(-4deg); } }
-      @keyframes tevAddR     { 0%, 100% { transform: rotate(-22deg); } 50% { transform: rotate(4deg); } }
-      @keyframes tevCalfBody { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-13px); } }
-      .a-leg-ext    { animation: tevLegExt   2.5s ease-in-out infinite; }
-      .a-leg-curl-s { animation: tevLegCurlS 2.5s ease-in-out infinite; }
-      .a-leg-curl-l { animation: tevLegCurlL 2.5s ease-in-out infinite; }
-      .a-add-l      { animation: tevAddL     2.4s ease-in-out infinite; }
-      .a-add-r      { animation: tevAddR     2.4s ease-in-out infinite; }
-      .a-calf-body  { animation: tevCalfBody 2.2s ease-in-out infinite; }
-
-      @keyframes tevHingeTorso { 0%, 100% { transform: rotate(4deg); }  50% { transform: rotate(58deg); } }
-      @keyframes tevHingeArm   { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(-56deg); } }
-      @keyframes tevHyperTorso { 0%, 100% { transform: rotate(52deg); } 50% { transform: rotate(-6deg); } }
-      @keyframes tevSapArm     { 0%, 100% { transform: rotate(-66deg); } 50% { transform: rotate(10deg); } }
-      .a-hinge-torso { animation: tevHingeTorso 2.8s ease-in-out infinite; }
-      .a-hinge-arm   { animation: tevHingeArm   2.8s ease-in-out infinite; }
-      .a-hyper-torso { animation: tevHyperTorso 2.6s ease-in-out infinite; }
-      .a-sap-arm     { animation: tevSapArm     2.5s ease-in-out infinite; }
-
-      @keyframes tevOhpBar   { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-30px); } }
-      @keyframes tevOhpUA_L  { 0%, 100% { transform: rotate(82deg); }  50% { transform: rotate(148deg); } }
-      @keyframes tevOhpUA_R  { 0%, 100% { transform: rotate(-82deg); } 50% { transform: rotate(-148deg); } }
-      @keyframes tevOhpFA_L  { 0%, 100% { transform: rotate(88deg); }  50% { transform: rotate(18deg); } }
-      @keyframes tevOhpFA_R  { 0%, 100% { transform: rotate(-88deg); } 50% { transform: rotate(-18deg); } }
-      @keyframes tevLatR_L   { 0%, 100% { transform: rotate(10deg); }  50% { transform: rotate(86deg); } }
-      @keyframes tevLatR_R   { 0%, 100% { transform: rotate(-10deg); } 50% { transform: rotate(-86deg); } }
-      @keyframes tevFrontArm { 0%, 100% { transform: rotate(4deg); }   50% { transform: rotate(-84deg); } }
-      @keyframes tevFaceUA   { 0%, 100% { transform: rotate(-68deg); } 50% { transform: rotate(-12deg); } }
-      @keyframes tevFaceFA   { 0%, 100% { transform: rotate(8deg); }   50% { transform: rotate(-102deg); } }
-      @keyframes tevCurlFA   { 0%, 100% { transform: rotate(-10deg); } 50% { transform: rotate(-122deg); } }
-      @keyframes tevPreachFA { 0%, 100% { transform: rotate(-12deg); } 50% { transform: rotate(-116deg); } }
-      @keyframes tevTriDown  { 0%, 100% { transform: rotate(-108deg); } 50% { transform: rotate(-8deg); } }
-      @keyframes tevTriOver  { 0%, 100% { transform: rotate(118deg); }  50% { transform: rotate(12deg); } }
-      @keyframes tevSkullFA  { 0%, 100% { transform: rotate(98deg); }   50% { transform: rotate(8deg); } }
-
-      .a-ohp-bar   { animation: tevOhpBar   2.5s ease-in-out infinite; }
-      .a-ohp-ua-l  { animation: tevOhpUA_L  2.5s ease-in-out infinite; }
-      .a-ohp-ua-r  { animation: tevOhpUA_R  2.5s ease-in-out infinite; }
-      .a-ohp-fa-l  { animation: tevOhpFA_L  2.5s ease-in-out infinite; }
-      .a-ohp-fa-r  { animation: tevOhpFA_R  2.5s ease-in-out infinite; }
-      .a-latr-l    { animation: tevLatR_L   2.4s ease-in-out infinite; }
-      .a-latr-r    { animation: tevLatR_R   2.4s ease-in-out infinite; }
-      .a-front-arm { animation: tevFrontArm 2.4s ease-in-out infinite; }
-      .a-face-ua   { animation: tevFaceUA   2.4s ease-in-out infinite; }
-      .a-face-fa   { animation: tevFaceFA   2.4s ease-in-out infinite; }
-      .a-curl-fa   { animation: tevCurlFA   2.3s ease-in-out infinite; }
-      .a-preach-fa { animation: tevPreachFA 2.3s ease-in-out infinite; }
-      .a-tri-down  { animation: tevTriDown  2.3s ease-in-out infinite; }
-      .a-tri-over  { animation: tevTriOver  2.4s ease-in-out infinite; }
-      .a-skull-fa  { animation: tevSkullFA  2.4s ease-in-out infinite; }
     `;
     document.head.appendChild(style);
   }
 
-  // --------------------------------------------------------------------------
-  // 5. SCENE STUDIO BIOMECANICE (UMBRĂ PODEA, SPOTLIGHT, SĂGEATĂ DIRECȚIE)
-  // --------------------------------------------------------------------------
-  function buildMotionCueSVG(dir) {
-    if (dir === "down") {
-      return `<path class="tev-motion-cue" d="M202 36 L202 62 M197 56 L202 63 L207 56" />`;
-    }
-    if (dir === "forward") {
-      return `<path class="tev-motion-cue" d="M180 42 L204 42 M198 37 L205 42 L198 47" />`;
-    }
-    if (dir === "back") {
-      return `<path class="tev-motion-cue" d="M204 42 L180 42 M186 37 L179 42 L186 47" />`;
-    }
-    if (dir === "inward") {
-      return `<path class="tev-motion-cue" d="M184 42 L193 42 M206 42 L197 42" />`;
-    }
-    return `<path class="tev-motion-cue" d="M202 62 L202 36 M197 42 L202 35 L207 42" />`;
-  }
-
-  function buildExerciseSceneSVG(spec) {
-    const s = spec.scene;
-    const m = spec.mode;
-    const isTri = spec.muscle === "triceps";
-    const isFore = spec.muscle === "biceps_forearm";
-
-    let content = "";
-
-    if (s === "pullup") {
-      content = `
-        <rect x="48" y="16" width="8" height="150" rx="2" class="tev-eq-frame" />
-        <rect x="164" y="16" width="8" height="150" rx="2" class="tev-eq-frame" />
-        <line x1="46" y1="26" x2="174" y2="26" class="tev-eq-bar" />
-        ${m === "assisted" ? `<rect x="78" y="138" width="64" height="8" rx="3" class="tev-eq-pad a-pu-body" />` : ""}
-
-        <g transform="translate(76, 26)">
-          <g class="a-pu-fa-l">
-            <rect x="-4" y="0" width="8" height="28" rx="4" class="tev-red-sec" />
-            <g transform="translate(0, 26)"><g class="a-pu-ua-l"><rect x="-4.5" y="0" width="9" height="28" rx="4.5" class="tev-body" /></g></g>
-          </g>
-        </g>
-        <g transform="translate(144, 26)">
-          <g class="a-pu-fa-r">
-            <rect x="-4" y="0" width="8" height="28" rx="4" class="tev-red-sec" />
-            <g transform="translate(0, 26)"><g class="a-pu-ua-r"><rect x="-4.5" y="0" width="9" height="28" rx="4.5" class="tev-body" /></g></g>
-          </g>
-        </g>
-
-        <g class="a-pu-body">
-          <ellipse cx="110" cy="60" rx="9" ry="10.5" class="tev-body" />
-          <path d="M101 58 C101 50, 119 50, 119 58 C116 54, 104 54, 101 58 Z" class="tev-hair" />
-          <path d="M90 74 C96 68, 124 68, 130 74 L126 112 L94 112 Z" class="tev-body" />
-          <ellipse cx="90" cy="78" rx="7" ry="6" class="tev-red-sec" />
-          <ellipse cx="130" cy="78" rx="7" ry="6" class="tev-red-sec" />
-          <path d="M99 74 L121 74 L110 95 Z" class="tev-red-sec" />
-          <path d="M91 81 C87 92, 90 105, 97 111 C103 108, 107 101, 108 93 Z" class="tev-red" />
-          <path d="M129 81 C133 92, 130 105, 123 111 C 117 108, 113 101, 112 93 Z" class="tev-red" />
-          <path d="M94 110 L126 110 L128 128 L112 128 L110 121 L108 128 L92 128 Z" class="tev-shorts" />
-          <path d="M95 128 L106 128 L108 148 L98 148 Z" class="tev-body" />
-          <path d="M114 128 L125 128 L122 148 L112 148 Z" class="tev-body" />
-          <path d="M99 147 L107 147 L112 162 L104 164 Z" class="tev-body-back" />
-          <path d="M113 147 L121 147 L116 162 L108 164 Z" class="tev-body-back" />
-        </g>
-      `;
-    } else if (s === "lat_pulldown") {
-      content = `
-        <rect x="105" y="14" width="10" height="150" rx="2" class="tev-eq-frame" />
-        <rect x="64" y="14" width="92" height="7" rx="2" class="tev-eq-frame" />
-        <circle cx="110" cy="24" r="6" class="tev-eq-plate" />
-        <g class="a-lat-stack">
-          <rect x="150" y="96" width="22" height="34" rx="2" class="tev-eq-plate" />
-          <line x1="152" y1="104" x2="170" y2="104" stroke="#FF4D00" stroke-width="1.5" />
-          <line x1="152" y1="112" x2="170" y2="112" stroke="#64748B" stroke-width="1" />
-          <line x1="152" y1="120" x2="170" y2="120" stroke="#64748B" stroke-width="1" />
-        </g>
-        <line x1="161" y1="22" x2="161" y2="96" class="tev-eq-cable" />
-        <rect x="86" y="132" width="48" height="9" rx="4" class="tev-eq-pad" />
-        <rect x="92" y="116" width="36" height="6" rx="3" class="tev-eq-pad" />
-
-        <ellipse cx="110" cy="64" rx="9" ry="10" class="tev-body" />
-        <path d="M90 78 C98 73, 122 73, 130 78 L125 122 L95 122 Z" class="tev-body" />
-        <path d="M91 84 C87 96, 90 112, 98 119 C105 115, 108 106, 108 95 Z" class="tev-red" />
-        <path d="M129 84 C133 96, 130 112, 122 119 C115 115, 112 106, 112 95 Z" class="tev-red" />
-        <path d="M94 120 L126 120 L129 134 L91 134 Z" class="tev-shorts" />
-        <rect x="93" y="134" width="11" height="28" rx="4" class="tev-body-back" />
-        <rect x="116" y="134" width="11" height="28" rx="4" class="tev-body-back" />
-
-        <g transform="translate(90, 82)"><g class="a-lat-ua-l"><rect x="-4.5" y="0" width="9" height="26" rx="4.5" class="tev-body" /><g transform="translate(0, 24)"><g class="a-lat-fa-l"><rect x="-4" y="0" width="8" height="26" rx="4" class="tev-red-sec" /></g></g></g></g>
-        <g transform="translate(130, 82)"><g class="a-lat-ua-r"><rect x="-4.5" y="0" width="9" height="26" rx="4.5" class="tev-body" /><g transform="translate(0, 24)"><g class="a-lat-fa-r"><rect x="-4" y="0" width="8" height="26" rx="4" class="tev-red-sec" /></g></g></g></g>
-        <g class="a-lat-bar"><line x1="110" y1="-16" x2="110" y2="38" class="tev-eq-cable" /><path d="M62 42 L74 36 L146 36 L158 42" class="tev-eq-bar" /></g>
-      `;
-    } else if (s === "seated_cable_row") {
-      content = `
-        <rect x="172" y="20" width="12" height="144" rx="2" class="tev-eq-frame" />
-        <circle cx="170" cy="108" r="6" class="tev-eq-plate" />
-        <g class="a-row-stack">
-          <rect x="176" y="76" width="18" height="34" rx="2" class="tev-eq-plate" />
-          <line x1="178" y1="86" x2="192" y2="86" stroke="#FF4D00" stroke-width="1.6" />
-        </g>
-        <rect x="44" y="128" width="92" height="10" rx="4" class="tev-eq-pad" />
-        <rect x="58" y="138" width="8" height="26" class="tev-eq-frame" />
-        <rect x="122" y="138" width="8" height="26" class="tev-eq-frame" />
-        <path d="M148 136 L160 112 L166 115 L154 139 Z" class="tev-eq-frame" />
-
-        <ellipse cx="78" cy="60" rx="9" ry="10" class="tev-body" />
-        <path d="M70 72 L86 72 L88 122 L66 122 Z" class="tev-body" />
-        <path d="M67 77 C63 90, 64 106, 70 114 C77 112, 81 100, 79 84 Z" class="tev-red" />
-        <path d="M68 116 L96 116 L102 128 L66 128 Z" class="tev-shorts" />
-        <path d="M92 120 L128 112 L130 123 L94 128 Z" class="tev-body" />
-        <path d="M126 113 L156 120 L153 128 L124 122 Z" class="tev-body" />
-
-        <g transform="translate(80, 82)">
-          <g class="a-row-ua">
-            <rect x="-5" y="0" width="10" height="30" rx="5" class="tev-body" />
-            <g transform="translate(0, 28)"><g class="a-row-fa"><rect x="-4" y="0" width="32" height="8" rx="4" class="tev-red-sec" /><rect x="28" y="-3" width="6" height="14" rx="2" class="tev-eq-frame" /><line x1="34" y1="4" x2="115" y2="4" class="tev-eq-cable" /></g></g>
-          </g>
-        </g>
-      `;
-    } else if (s === "bent_over_row") {
-      content = `
-        ${m === "supported" ? `<path d="M74 164 L112 96 L120 100 L82 164 Z" class="tev-eq-frame" /><path d="M84 126 L132 76 L139 83 L91 133 Z" class="tev-eq-pad" />` : m === "db" ? `<rect x="92" y="118" width="76" height="10" rx="4" class="tev-eq-pad" /><rect x="102" y="128" width="7" height="36" class="tev-eq-frame" /><rect x="152" y="128" width="7" height="36" class="tev-eq-frame" />` : ""}
-        <path d="M78 108 L88 134 L79 137 L69 112 Z" class="tev-body" />
-        <path d="M80 134 L86 162 L76 162 L72 135 Z" class="tev-body" />
-        <ellipse cx="83" cy="162" rx="9" ry="4" class="tev-shoe" />
-        <path d="M68 106 L116 66 L127 78 L80 117 Z" class="tev-body" />
-        <ellipse cx="131" cy="64" rx="9" ry="9.5" class="tev-body" />
-        <path d="M84 94 C94 82, 108 73, 118 71 C116 83, 106 94, 92 103 Z" class="tev-red" />
-        <path d="M66 105 L82 102 L87 118 L70 120 Z" class="tev-shorts" />
-        <g transform="translate(115, 76)">
-          <g class="a-bor-ua">
-            <rect x="-5" y="0" width="10" height="30" rx="5" class="tev-body" />
-            <g transform="translate(0, 28)"><g class="a-bor-fa"><rect x="-4" y="0" width="8" height="28" rx="4" class="tev-red-sec" />${m === "db" ? `<rect x="-12" y="22" width="24" height="10" rx="3" class="tev-eq-plate" /><rect x="-4" y="25" width="8" height="4" class="tev-accent" />` : `<circle cx="0" cy="27" r="14" class="tev-eq-plate" /><circle cx="0" cy="27" r="4" class="tev-accent" />`}</g></g>
-          </g>
-        </g>
-      `;
-    } else if (s === "bench_press") {
-      content = `
-        <rect x="60" y="54" width="7" height="110" rx="2" class="tev-eq-frame" />
-        <rect x="52" y="114" width="104" height="11" rx="4" class="tev-eq-pad" />
-        <rect x="68" y="125" width="8" height="39" class="tev-eq-frame" />
-        <rect x="136" y="125" width="8" height="39" class="tev-eq-frame" />
-        <ellipse cx="64" cy="105" rx="9" ry="8.5" class="tev-body" />
-        <path d="M74 100 L122 102 L122 114 L74 114 Z" class="tev-body" />
-        <path d="M78 98 C86 94, 98 95, 104 102 L100 110 L78 108 Z" class="${isTri ? "tev-red-sec" : "tev-red"}" />
-        <rect x="118" y="102" width="24" height="13" rx="4" class="tev-shorts" />
-        <path d="M138 106 L168 122 L163 132 L134 116 Z" class="tev-body" />
-        <path d="M161 124 L165 162 L155 162 L152 126 Z" class="tev-body" />
-        <ellipse cx="163" cy="162" rx="9" ry="4" class="tev-shoe" />
-        <g transform="translate(86, 106)">
-          <g class="a-bp-ua"><rect x="-5" y="-26" width="10" height="28" rx="5" class="${isTri ? "tev-red" : "tev-red-sec"}" /><g transform="translate(0, -24)"><g class="a-bp-fa"><rect x="-4" y="-26" width="8" height="28" rx="4" class="tev-body" /></g></g></g>
-        </g>
-        <g class="a-bp-bar"><circle cx="88" cy="78" r="15" class="tev-eq-plate" /><circle cx="88" cy="78" r="4.5" class="tev-accent" /></g>
-      `;
-    } else if (s === "incline_press") {
-      content = `
-        <path d="M62 72 L114 122 L106 130 L54 80 Z" class="tev-eq-pad" />
-        <rect x="108" y="120" width="34" height="10" rx="4" class="tev-eq-pad" />
-        <rect x="74" y="106" width="8" height="58" class="tev-eq-frame" />
-        <rect x="128" y="130" width="8" height="34" class="tev-eq-frame" />
-        ${m === "machine" ? `<rect x="46" y="42" width="10" height="122" rx="2" class="tev-eq-frame" />` : ""}
-        <ellipse cx="73" cy="64" rx="9" ry="9.5" class="tev-body" />
-        <path d="M74 74 L112 110 L102 120 L66 84 Z" class="tev-body" />
-        <path d="M78 76 C86 76, 95 82, 99 90 L91 98 L74 84 Z" class="tev-red" />
-        <path d="M104 108 L130 109 L130 121 L102 121 Z" class="tev-shorts" />
-        <path d="M126 112 L156 124 L152 134 L122 122 Z" class="tev-body" />
-        <path d="M149 126 L154 162 L144 162 L140 128 Z" class="tev-body" />
-        <ellipse cx="152" cy="162" rx="9" ry="4" class="tev-shoe" />
-        <g transform="translate(86, 86)">
-          <g class="a-inc-ua">
-            <rect x="-5" y="-26" width="10" height="28" rx="5" class="tev-red-sec" />
-            <g transform="translate(0, -24)"><g class="a-inc-fa"><rect x="-4" y="-26" width="8" height="28" rx="4" class="tev-body" />${m === "db" ? `<rect x="-11" y="-31" width="22" height="9" rx="3" class="tev-eq-plate" /><rect x="-3" y="-28" width="6" height="3" class="tev-accent" />` : `<rect x="-8" y="-30" width="16" height="8" rx="3" class="tev-accent" />`}</g></g>
-          </g>
-        </g>
-      `;
-    } else if (s === "chest_press_machine") {
-      content = `
-        <rect x="52" y="28" width="10" height="136" rx="2" class="tev-eq-frame" />
-        <rect x="66" y="64" width="11" height="58" rx="4" class="tev-eq-pad" />
-        <rect x="74" y="118" width="40" height="10" rx="4" class="tev-eq-pad" />
-        <rect x="88" y="128" width="8" height="36" class="tev-eq-frame" />
-        <ellipse cx="86" cy="54" rx="9" ry="10" class="tev-body" />
-        <rect x="78" y="66" width="18" height="48" rx="7" class="tev-body" />
-        <path d="M88 70 C97 72, 102 80, 99 90 L88 90 Z" class="tev-red" />
-        <rect x="78" y="108" width="32" height="12" rx="4" class="tev-shorts" />
-        <path d="M106 112 L134 122 L130 132 L102 122 Z" class="tev-body" />
-        <rect x="124" y="124" width="10" height="38" rx="4" class="tev-body" />
-        <ellipse cx="132" cy="162" rx="9" ry="4" class="tev-shoe" />
-        <g transform="translate(88, 78)">
-          <g class="a-cpm-ua"><rect x="-5" y="0" width="10" height="28" rx="5" class="tev-red-sec" /><g transform="translate(0, 26)"><g class="a-cpm-fa"><rect x="-4" y="0" width="30" height="8" rx="4" class="tev-body" /><rect x="26" y="-8" width="7" height="22" rx="3" class="tev-accent" /></g></g></g>
-        </g>
-      `;
-    } else if (s === "cable_fly") {
-      const pulleyY = m === "high" ? 24 : 74;
-      content = `
-        <rect x="26" y="16" width="8" height="148" rx="2" class="tev-eq-frame" />
-        <rect x="186" y="16" width="8" height="148" rx="2" class="tev-eq-frame" />
-        <line x1="26" y1="20" x2="194" y2="20" class="tev-eq-frame" stroke-width="5" />
-        ${m !== "pecdeck" ? `<circle cx="35" cy="${pulleyY}" r="5" class="tev-eq-plate" /><circle cx="185" cy="${pulleyY}" r="5" class="tev-eq-plate" />` : `<rect x="92" y="54" width="36" height="58" rx="6" class="tev-eq-pad" />`}
-        <ellipse cx="110" cy="48" rx="9" ry="10.5" class="tev-body" />
-        <path d="M90 64 C98 59, 122 59, 130 64 L125 112 L95 112 Z" class="tev-body" />
-        <path d="M93 69 C100 67, 108 69, 109 74 L109 88 C100 89, 93 85, 92 78 Z" class="tev-red" />
-        <path d="M127 69 C120 67, 112 69, 111 74 L111 88 C120 89, 127 85, 128 78 Z" class="tev-red" />
-        <path d="M94 110 L126 110 L129 128 L112 128 L110 120 L108 128 L91 128 Z" class="tev-shorts" />
-        <rect x="93" y="128" width="12" height="34" rx="5" class="tev-body" />
-        <rect x="115" y="128" width="12" height="34" rx="5" class="tev-body" />
-        <g transform="translate(88, 69)"><g class="a-fly-l"><rect x="-4.5" y="0" width="9" height="44" rx="4.5" class="tev-body" /><circle cx="0" cy="44" r="4" class="tev-accent" />${m !== "pecdeck" ? `<line x1="0" y1="44" x2="-48" y2="${pulleyY - 90}" class="tev-eq-cable" />` : ""}</g></g>
-        <g transform="translate(132, 69)"><g class="a-fly-r"><rect x="-4.5" y="0" width="9" height="44" rx="4.5" class="tev-body" /><circle cx="0" cy="44" r="4" class="tev-accent" />${m !== "pecdeck" ? `<line x1="0" y1="44" x2="48" y2="${pulleyY - 90}" class="tev-eq-cable" />` : ""}</g></g>
-      `;
-    } else if (s === "pushups") {
-      content = `
-        <g transform="translate(46, 158)">
-          <g class="a-push-body">
-            <rect x="0" y="-12" width="46" height="10" rx="5" class="tev-body" />
-            <rect x="40" y="-15" width="24" height="14" rx="4" class="tev-shorts" />
-            <rect x="62" y="-17" width="48" height="16" rx="7" class="tev-body" />
-            <ellipse cx="96" cy="-5" rx="12" ry="6" class="tev-red" />
-            <ellipse cx="122" cy="-12" rx="9" ry="8.5" class="tev-body" />
-            <g transform="translate(102, -8)"><g class="a-push-ua"><rect x="-4.5" y="0" width="9" height="32" rx="4.5" class="tev-red-sec" /></g></g>
-          </g>
-        </g>
-      `;
-    } else if (s === "dips") {
-      const lean = m === "chest" ? 14 : 2;
-      content = `
-        <rect x="64" y="88" width="8" height="76" class="tev-eq-frame" />
-        <rect x="148" y="88" width="8" height="76" class="tev-eq-frame" />
-        <line x1="58" y1="90" x2="162" y2="90" class="tev-eq-bar" />
-        <g class="a-dip-body">
-          <g transform="translate(110, 74) rotate(${lean})">
-            <ellipse cx="0" cy="-34" rx="9" ry="10" class="tev-body" />
-            <rect x="-10" y="-22" width="20" height="44" rx="8" class="tev-body" />
-            <path d="M2 -16 C12 -14, 15 -4, 10 4 L2 4 Z" class="${isTri ? "tev-red-sec" : "tev-red"}" />
-            <rect x="-11" y="18" width="22" height="16" rx="4" class="tev-shorts" />
-            <rect x="-9" y="34" width="11" height="28" rx="5" class="tev-body" />
-            <path d="M-7 60 L-18 76 L-10 80 L1 64 Z" class="tev-body-back" />
-            <g transform="translate(-2, -14)"><g class="a-dip-ua"><rect x="-5" y="0" width="10" height="24" rx="5" class="${isTri ? "tev-red" : "tev-red-sec"}" /><g transform="translate(0, 22)"><g class="a-dip-fa"><rect x="-4" y="0" width="8" height="24" rx="4" class="tev-body" /></g></g></g></g>
-          </g>
-        </g>
-      `;
-    } else if (s === "squat") {
-      content = `
-        <rect x="64" y="20" width="7" height="144" rx="2" class="tev-eq-frame" opacity="0.52" />
-        <g transform="translate(112, 158)"><g class="a-sq-shin"><rect x="-5.5" y="-36" width="11" height="36" rx="5" class="tev-body" /></g></g>
-        <g class="a-sq-torso">
-          <g transform="translate(106, 98)"><g class="a-sq-thigh"><rect x="-7" y="0" width="14" height="36" rx="6" class="tev-body" /><path d="M1 3 C8 8, 9 22, 6 32 L0 30 Z" class="tev-red" /></g></g>
-          <rect x="95" y="88" width="22" height="18" rx="6" class="tev-shorts" />
-          <ellipse cx="97" cy="96" rx="6" ry="7" class="tev-red-sec" />
-          <rect x="97" y="44" width="18" height="46" rx="8" class="tev-body" />
-          <ellipse cx="108" cy="32" rx="9" ry="10" class="tev-body" />
-          <path d="M104 52 L92 64 L100 46" stroke="#94A3B8" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none" />
-          <circle cx="98" cy="45" r="14" class="tev-eq-plate" />
-          <circle cx="98" cy="45" r="4" class="tev-accent" />
-        </g>
-        <ellipse cx="115" cy="162" rx="11" ry="4" class="tev-shoe" />
-      `;
-    } else if (s === "hack_squat") {
-      content = `
-        <line x1="56" y1="158" x2="148" y2="48" stroke="#475569" stroke-width="8" stroke-linecap="round" />
-        <path d="M120 162 L152 132 L158 138 L128 164 Z" class="tev-eq-frame" />
-        <g class="a-hack-sled">
-          <path d="M98 62 L134 98 L126 106 L90 70 Z" class="tev-eq-pad" />
-          <circle cx="102" cy="84" r="13" class="tev-eq-plate" />
-          <circle cx="102" cy="84" r="4" class="tev-accent" />
-          <ellipse cx="118" cy="54" rx="8.5" ry="9" class="tev-body" />
-          <path d="M112 64 L136 90 L124 102 L100 76 Z" class="tev-body" />
-          <path d="M122 88 L142 104 L132 116 L114 98 Z" class="tev-shorts" />
-          <path d="M134 102 L152 124 L140 132 L122 110 Z" class="tev-red" />
-          <path d="M148 124 L142 146 L132 144 L138 122 Z" class="tev-body" />
-        </g>
-      `;
-    } else if (s === "leg_press") {
-      content = `
-        <line x1="108" y1="126" x2="176" y2="48" stroke="#475569" stroke-width="7" stroke-linecap="round" />
-        <path d="M48 92 L82 136 L72 142 L40 98 Z" class="tev-eq-pad" />
-        <rect x="74" y="132" width="38" height="10" rx="4" class="tev-eq-pad" />
-        <rect x="64" y="142" width="8" height="22" class="tev-eq-frame" />
-        <ellipse cx="56" cy="86" rx="8.5" ry="9" class="tev-body" />
-        <path d="M58 96 L84 128 L72 136 L48 104 Z" class="tev-body" />
-        <rect x="74" y="122" width="24" height="14" rx="5" class="tev-shorts" />
-        <g transform="translate(94, 126)"><g class="a-lp-thigh"><rect x="0" y="-7" width="38" height="14" rx="6" class="tev-body" /><path d="M4 -7 C16 -10, 28 -8, 35 -3 L32 2 L6 1 Z" class="tev-red" /><g transform="translate(36, 0)"><g class="a-lp-shin"><rect x="0" y="-5.5" width="36" height="11" rx="5" class="tev-body" /></g></g></g></g>
-        <g class="a-lp-sled"><path d="M148 56 L172 82 L166 88 L142 62 Z" class="tev-eq-frame" /><circle cx="164" cy="66" r="14" class="tev-eq-plate" /><circle cx="164" cy="66" r="4" class="tev-accent" /></g>
-      `;
-    } else if (s === "leg_extension") {
-      content = `
-        <rect x="64" y="58" width="11" height="58" rx="4" class="tev-eq-pad" />
-        <rect x="70" y="110" width="52" height="11" rx="4" class="tev-eq-pad" />
-        <rect x="86" y="121" width="10" height="43" class="tev-eq-frame" />
-        <ellipse cx="82" cy="48" rx="9" ry="9.5" class="tev-body" />
-        <rect x="75" y="60" width="18" height="48" rx="7" class="tev-body" />
-        <rect x="76" y="100" width="28" height="13" rx="4" class="tev-shorts" />
-        <rect x="96" y="99" width="34" height="14" rx="6" class="tev-body" />
-        <path d="M98 98 C108 94, 120 95, 128 100 L126 107 L98 106 Z" class="tev-red" />
-        <g transform="translate(124, 108)"><g class="a-leg-ext"><rect x="-5" y="0" width="11" height="40" rx="5" class="tev-body" /><circle cx="8" cy="34" r="6" class="tev-accent" /><line x1="0" y1="0" x2="8" y2="34" class="tev-eq-bar" /></g></g>
-      `;
-    } else if (s === "seated_leg_curl") {
-      content = `
-        <rect x="64" y="58" width="11" height="58" rx="4" class="tev-eq-pad" />
-        <rect x="70" y="110" width="52" height="11" rx="4" class="tev-eq-pad" />
-        <rect x="86" y="121" width="10" height="43" class="tev-eq-frame" />
-        <circle cx="114" cy="94" r="6.5" class="tev-eq-pad" />
-        <ellipse cx="82" cy="48" rx="9" ry="9.5" class="tev-body" />
-        <rect x="75" y="60" width="18" height="48" rx="7" class="tev-body" />
-        <rect x="76" y="100" width="28" height="13" rx="4" class="tev-shorts" />
-        <rect x="96" y="99" width="34" height="14" rx="6" class="tev-body" />
-        <path d="M98 108 C108 114, 120 113, 128 109 L126 105 L98 105 Z" class="tev-red" />
-        <g transform="translate(124, 108)"><g class="a-leg-curl-s"><rect x="-5" y="0" width="11" height="40" rx="5" class="tev-body" /><circle cx="-7" cy="34" r="6" class="tev-accent" /></g></g>
-      `;
-    } else if (s === "lying_leg_curl") {
-      content = `
-        <rect x="46" y="114" width="114" height="12" rx="5" class="tev-eq-pad" />
-        <rect x="64" y="126" width="8" height="38" class="tev-eq-frame" />
-        <rect x="136" y="126" width="8" height="38" class="tev-eq-frame" />
-        <ellipse cx="56" cy="102" rx="9" ry="8.5" class="tev-body" />
-        <rect x="66" y="100" width="44" height="14" rx="6" class="tev-body" />
-        <rect x="106" y="100" width="24" height="14" rx="4" class="tev-shorts" />
-        <rect x="124" y="101" width="32" height="13" rx="6" class="tev-body" />
-        <path d="M126 100 C135 96, 147 97, 154 102 L152 108 L126 107 Z" class="tev-red" />
-        <g transform="translate(152, 107)"><g class="a-leg-curl-l"><rect x="0" y="-5" width="34" height="10" rx="5" class="tev-body" /><circle cx="28" cy="-8" r="6" class="tev-accent" /></g></g>
-      `;
-    } else if (s === "adductor_machine") {
-      content = `
-        <rect x="86" y="48" width="48" height="58" rx="8" class="tev-eq-pad" />
-        <rect x="82" y="102" width="56" height="12" rx="4" class="tev-eq-pad" />
-        <rect x="105" y="114" width="10" height="50" class="tev-eq-frame" />
-        <ellipse cx="110" cy="38" rx="9" ry="10" class="tev-body" />
-        <path d="M92 54 L128 54 L124 98 L96 98 Z" class="tev-body" />
-        <rect x="92" y="94" width="36" height="16" rx="5" class="tev-shorts" />
-        <g transform="translate(99, 106)"><g class="a-add-l"><rect x="-7" y="0" width="14" height="44" rx="6" class="tev-body" /><path d="M1 4 C6 12, 7 24, 5 34 L0 32 Z" class="tev-red" /><rect x="-13" y="24" width="7" height="16" rx="3" class="tev-accent" /></g></g>
-        <g transform="translate(121, 106)"><g class="a-add-r"><rect x="-7" y="0" width="14" height="44" rx="6" class="tev-body" /><path d="M-1 4 C-6 12, -7 24, -5 34 L0 32 Z" class="tev-red" /><rect x="6" y="24" width="7" height="16" rx="3" class="tev-accent" /></g></g>
-      `;
-    } else if (s === "calf_raise") {
-      content = `
-        <rect x="74" y="152" width="54" height="12" rx="3" class="tev-eq-frame" />
-        <rect x="138" y="24" width="9" height="140" rx="2" class="tev-eq-frame" />
-        <g class="a-calf-body">
-          <rect x="94" y="42" width="44" height="9" rx="4" class="tev-eq-pad" />
-          <ellipse cx="106" cy="30" rx="9" ry="9.5" class="tev-body" />
-          <rect x="96" y="44" width="18" height="46" rx="7" class="tev-body" />
-          <rect x="95" y="86" width="20" height="18" rx="4" class="tev-shorts" />
-          <rect x="97" y="102" width="16" height="26" rx="6" class="tev-body" />
-          <rect x="99" y="126" width="12" height="24" rx="5" class="tev-body" />
-          <path d="M99 126 C92 132, 92 142, 99 148 L104 146 L104 128 Z" class="tev-red" />
-          <ellipse cx="108" cy="151" rx="10" ry="4" class="tev-shoe" />
-        </g>
-      `;
-    } else if (s === "deadlift") {
-      const isRdl = m === "rdl";
-      content = `
-        <path d="M92 104 L106 104 L104 134 L90 134 Z" class="tev-body" />
-        <path d="M91 106 C86 114, 86 126, 91 133 L97 132 L97 107 Z" class="tev-red" />
-        <rect x="93" y="132" width="11" height="30" rx="4" class="tev-body" />
-        <ellipse cx="101" cy="162" rx="10" ry="4" class="tev-shoe" />
-        <g transform="translate(98, 102)">
-          <g class="a-hinge-torso">
-            <rect x="-10" y="-12" width="22" height="18" rx="6" class="tev-shorts" />
-            <ellipse cx="-8" cy="-4" rx="6.5" ry="7.5" class="${isRdl ? "tev-red" : "tev-red-sec"}" />
-            <rect x="-9" y="-56" width="18" height="46" rx="7" class="tev-body" />
-            <path d="M-9 -34 C-13 -24, -12 -14, -7 -10 L-2 -14 L-3 -34 Z" class="${isRdl ? "tev-red-sec" : "tev-red"}" />
-            <ellipse cx="2" cy="-68" rx="9" ry="9.5" class="tev-body" />
-            <g transform="translate(2, -46)"><g class="a-hinge-arm"><rect x="-4" y="0" width="8" height="52" rx="4" class="tev-body" /><circle cx="0" cy="54" r="15" class="tev-eq-plate" /><circle cx="0" cy="54" r="4.5" class="tev-accent" /></g></g>
-          </g>
-        </g>
-      `;
-    } else if (s === "hyperextension") {
-      content = `
-        <line x1="66" y1="162" x2="122" y2="98" stroke="#475569" stroke-width="8" stroke-linecap="round" />
-        <rect x="98" y="96" width="24" height="12" rx="5" class="tev-eq-pad" />
-        <rect x="60" y="148" width="18" height="8" rx="3" class="tev-eq-pad" />
-        <path d="M68 148 L104 106 L114 114 L78 156 Z" class="tev-body" />
-        <path d="M98 100 L118 92 L124 106 L104 114 Z" class="tev-shorts" />
-        <g transform="translate(114, 98)">
-          <g class="a-hyper-torso">
-            <rect x="0" y="-9" width="44" height="17" rx="7" class="tev-body" />
-            <path d="M4 -9 C14 -13, 24 -12, 30 -7 L28 0 L4 -1 Z" class="tev-red" />
-            <ellipse cx="55" cy="-2" rx="9" ry="8.5" class="tev-body" />
-            <path d="M36 4 L22 14 L32 -4" stroke="#94A3B8" stroke-width="6" stroke-linecap="round" fill="none" />
-          </g>
-        </g>
-      `;
-    } else if (s === "straight_arm_pulldown") {
-      content = `
-        <rect x="166" y="16" width="11" height="148" rx="2" class="tev-eq-frame" />
-        <circle cx="164" cy="28" r="6" class="tev-eq-plate" />
-        <ellipse cx="86" cy="48" rx="9" ry="9.5" class="tev-body" />
-        <path d="M74 60 L92 64 L84 110 L66 106 Z" class="tev-body" />
-        <path d="M72 68 C67 80, 67 96, 73 104 C80 100, 82 88, 80 74 Z" class="tev-red" />
-        <rect x="65" y="104" width="22" height="16" rx="5" class="tev-shorts" />
-        <rect x="68" y="118" width="14" height="44" rx="5" class="tev-body" />
-        <ellipse cx="78" cy="162" rx="9" ry="4" class="tev-shoe" />
-        <g transform="translate(84, 68)"><g class="a-sap-arm"><rect x="-4" y="0" width="8" height="50" rx="4" class="tev-red-sec" /><rect x="-5" y="47" width="12" height="5" rx="2" class="tev-accent" /><line x1="2" y1="49" x2="80" y2="-40" class="tev-eq-cable" /></g></g>
-      `;
-    } else if (s === "overhead_press") {
-      content = `
-        ${m !== "barbell" ? `<rect x="92" y="60" width="36" height="54" rx="6" class="tev-eq-pad" /><rect x="86" y="114" width="48" height="10" rx="4" class="tev-eq-pad" />` : ""}
-        <ellipse cx="110" cy="54" rx="9" ry="10" class="tev-body" />
-        <path d="M90 70 C98 65, 122 65, 130 70 L125 114 L95 114 Z" class="tev-body" />
-        <ellipse cx="89" cy="74" rx="8" ry="7" class="tev-red" />
-        <ellipse cx="131" cy="74" rx="8" ry="7" class="tev-red" />
-        <rect x="93" y="112" width="34" height="16" rx="4" class="tev-shorts" />
-        <rect x="95" y="128" width="12" height="34" rx="5" class="tev-body" />
-        <rect x="113" y="128" width="12" height="34" rx="5" class="tev-body" />
-        <g transform="translate(88, 74)"><g class="a-ohp-ua-l"><rect x="-4.5" y="0" width="9" height="24" rx="4.5" class="tev-red-sec" /><g transform="translate(0, 22)"><g class="a-ohp-fa-l"><rect x="-4" y="0" width="8" height="24" rx="4" class="tev-body" /></g></g></g></g>
-        <g transform="translate(132, 74)"><g class="a-ohp-ua-r"><rect x="-4.5" y="0" width="9" height="24" rx="4.5" class="tev-red-sec" /><g transform="translate(0, 22)"><g class="a-ohp-fa-r"><rect x="-4" y="0" width="8" height="24" rx="4" class="tev-body" /></g></g></g></g>
-        <g class="a-ohp-bar">${m === "db" ? `<rect x="54" y="48" width="22" height="8" rx="3" class="tev-eq-plate" /><rect x="144" y="48" width="22" height="8" rx="3" class="tev-eq-plate" /><rect x="62" y="50" width="6" height="4" class="tev-accent" /><rect x="152" y="50" width="6" height="4" class="tev-accent" />` : `<line x1="48" y1="52" x2="172" y2="52" class="tev-eq-bar" /><rect x="50" y="42" width="7" height="20" rx="2" class="tev-eq-plate" /><rect x="163" y="42" width="7" height="20" rx="2" class="tev-eq-plate" /><rect x="58" y="47" width="3" height="10" class="tev-accent" /><rect x="159" y="47" width="3" height="10" class="tev-accent" />`}</g>
-      `;
-    } else if (s === "lateral_raise") {
-      content = `
-        ${m === "cable" ? `<rect x="30" y="20" width="10" height="144" rx="2" class="tev-eq-frame" /><circle cx="42" cy="146" r="5.5" class="tev-eq-plate" />` : ""}
-        <ellipse cx="110" cy="46" rx="9" ry="10" class="tev-body" />
-        <path d="M90 62 C98 57, 122 57, 130 62 L125 108 L95 108 Z" class="tev-body" />
-        <ellipse cx="88" cy="67" rx="8" ry="7.5" class="tev-red" />
-        <ellipse cx="132" cy="67" rx="8" ry="7.5" class="tev-red" />
-        <path d="M94 106 L126 106 L128 124 L112 124 L110 116 L108 124 L92 124 Z" class="tev-shorts" />
-        <rect x="94" y="124" width="12" height="38" rx="5" class="tev-body" />
-        <rect x="114" y="124" width="12" height="38" rx="5" class="tev-body" />
-        <g transform="translate(87, 67)"><g class="${m === "cable" ? "" : "a-latr-l"}"><rect x="-4" y="0" width="8" height="44" rx="4" class="tev-body" />${m !== "cable" ? `<rect x="-8" y="42" width="16" height="7" rx="2.5" class="tev-eq-plate" />` : ""}</g></g>
-        <g transform="translate(133, 67)"><g class="a-latr-r"><rect x="-4" y="0" width="8" height="44" rx="4" class="tev-body" />${m === "cable" ? `<circle cx="0" cy="44" r="4" class="tev-accent" /><line x1="0" y1="44" x2="-90" y2="78" class="tev-eq-cable" />` : `<rect x="-8" y="42" width="16" height="7" rx="2.5" class="tev-eq-plate" />`}</g></g>
-      `;
-    } else if (s === "front_raise") {
-      content = `
-        <ellipse cx="94" cy="42" rx="9" ry="9.5" class="tev-body" />
-        <rect x="85" y="54" width="18" height="48" rx="7" class="tev-body" />
-        <ellipse cx="99" cy="61" rx="8" ry="7.5" class="tev-red" />
-        <rect x="84" y="98" width="20" height="18" rx="5" class="tev-shorts" />
-        <rect x="87" y="114" width="14" height="48" rx="5" class="tev-body" />
-        <ellipse cx="97" cy="162" rx="9" ry="4" class="tev-shoe" />
-        <g transform="translate(96, 62)"><g class="a-front-arm"><rect x="-4" y="0" width="8.5" height="48" rx="4" class="tev-body" /><circle cx="0" cy="50" r="8" class="tev-eq-plate" /><circle cx="0" cy="50" r="2.5" class="tev-accent" /></g></g>
-      `;
-    } else if (s === "face_pull" || s === "rear_delt_fly") {
-      content = `
-        <rect x="166" y="18" width="11" height="146" rx="2" class="tev-eq-frame" />
-        <circle cx="164" cy="62" r="5.5" class="tev-eq-plate" />
-        <ellipse cx="82" cy="46" rx="9" ry="9.5" class="tev-body" />
-        <rect x="73" y="58" width="18" height="48" rx="7" class="tev-body" />
-        <ellipse cx="76" cy="65" rx="8" ry="7" class="tev-red" />
-        <rect x="72" y="102" width="20" height="18" rx="5" class="tev-shorts" />
-        <rect x="75" y="118" width="14" height="44" rx="5" class="tev-body" />
-        <ellipse cx="85" cy="162" rx="9" ry="4" class="tev-shoe" />
-        <g transform="translate(84, 65)"><g class="a-face-ua"><rect x="-4.5" y="0" width="9" height="28" rx="4.5" class="tev-body" /><g transform="translate(0, 26)"><g class="a-face-fa"><rect x="-4" y="0" width="28" height="8" rx="4" class="tev-red-sec" /><circle cx="26" cy="4" r="4" class="tev-accent" /><line x1="28" y1="4" x2="82" y2="-4" class="tev-eq-cable" /></g></g></g></g>
-      `;
-    } else if (s === "bicep_curl") {
-      content = `
-        <ellipse cx="96" cy="42" rx="9" ry="9.5" class="tev-body" />
-        <rect x="87" y="54" width="18" height="48" rx="7" class="tev-body" />
-        <rect x="86" y="98" width="20" height="18" rx="5" class="tev-shorts" />
-        <rect x="89" y="114" width="14" height="48" rx="5" class="tev-body" />
-        <ellipse cx="99" cy="162" rx="9" ry="4" class="tev-shoe" />
-        <rect x="92" y="60" width="11" height="28" rx="5" class="tev-body" />
-        <path d="M98 64 C105 68, 106 79, 101 86 L96 84 L96 65 Z" class="tev-red" />
-        <g transform="translate(98, 86)"><g class="a-curl-fa"><rect x="-4" y="0" width="8.5" height="28" rx="4" class="${isFore ? "tev-red" : "tev-red-sec"}" />${m === "hammer" ? `<rect x="-7" y="23" width="14" height="10" rx="3" class="tev-eq-plate" /><rect x="-2" y="26" width="4" height="4" class="tev-accent" />` : `<circle cx="0" cy="28" r="10" class="tev-eq-plate" /><circle cx="0" cy="28" r="3" class="tev-accent" />`}</g></g>
-      `;
-    } else if (s === "preacher_curl") {
-      content = `
-        <rect x="64" y="116" width="34" height="10" rx="4" class="tev-eq-pad" />
-        <rect x="76" y="126" width="8" height="38" class="tev-eq-frame" />
-        <path d="M104 72 L134 108 L125 115 L95 79 Z" class="tev-eq-pad" />
-        <rect x="116" y="106" width="8" height="58" class="tev-eq-frame" />
-        <ellipse cx="86" cy="54" rx="9" ry="9.5" class="tev-body" />
-        <path d="M74 66 L94 66 L96 112 L74 112 Z" class="tev-body" />
-        <rect x="74" y="104" width="26" height="14" rx="4" class="tev-shorts" />
-        <rect x="90" y="114" width="12" height="48" rx="5" class="tev-body" />
-        <ellipse cx="98" cy="162" rx="9" ry="4" class="tev-shoe" />
-        <path d="M92 68 L118 90 L111 98 L85 76 Z" class="tev-body" />
-        <path d="M97 70 C106 72, 114 78, 116 86 L108 90 L94 78 Z" class="tev-red" />
-        <g transform="translate(115, 92)"><g class="a-preach-fa"><rect x="-4" y="0" width="8" height="28" rx="4" class="tev-red-sec" /><circle cx="0" cy="28" r="9" class="tev-eq-plate" /><circle cx="0" cy="28" r="3" class="tev-accent" /></g></g>
-      `;
-    } else if (s === "tricep_pushdown") {
-      content = `
-        <rect x="158" y="16" width="11" height="148" rx="2" class="tev-eq-frame" />
-        <circle cx="156" cy="28" r="5.5" class="tev-eq-plate" />
-        <ellipse cx="90" cy="44" rx="9" ry="9.5" class="tev-body" />
-        <rect x="81" y="56" width="18" height="48" rx="7" class="tev-body" />
-        <rect x="80" y="100" width="20" height="18" rx="5" class="tev-shorts" />
-        <rect x="83" y="116" width="14" height="46" rx="5" class="tev-body" />
-        <ellipse cx="93" cy="162" rx="9" ry="4" class="tev-shoe" />
-        <rect x="87" y="62" width="11" height="28" rx="5" class="tev-body" />
-        <path d="M87 65 C81 70, 81 81, 86 87 L92 86 L92 66 Z" class="tev-red" />
-        <g transform="translate(93, 88)"><g class="a-tri-down"><rect x="-4" y="0" width="8" height="28" rx="4" class="tev-body" /><circle cx="0" cy="28" r="4" class="tev-accent" /><line x1="0" y1="28" x2="62" y2="-60" class="tev-eq-cable" /></g></g>
-      `;
-    } else if (s === "overhead_tricep_ext") {
-      content = `
-        <rect x="44" y="18" width="11" height="146" rx="2" class="tev-eq-frame" />
-        <circle cx="57" cy="64" r="5.5" class="tev-eq-plate" />
-        <ellipse cx="118" cy="50" rx="9" ry="9.5" class="tev-body" />
-        <path d="M104 62 L122 66 L112 110 L94 106 Z" class="tev-body" />
-        <rect x="93" y="104" width="22" height="16" rx="5" class="tev-shorts" />
-        <rect x="96" y="118" width="14" height="44" rx="5" class="tev-body" />
-        <ellipse cx="106" cy="162" rx="9" ry="4" class="tev-shoe" />
-        <path d="M106 66 L124 38 L133 44 L115 72 Z" class="tev-body" />
-        <path d="M106 64 C104 54, 110 44, 119 40 L124 46 L112 66 Z" class="tev-red" />
-        <g transform="translate(126, 42)"><g class="a-tri-over"><rect x="-4" y="-28" width="8" height="28" rx="4" class="tev-body" /><circle cx="0" cy="-28" r="4" class="tev-accent" /><line x1="0" y1="-28" x2="-68" y2="22" class="tev-eq-cable" /></g></g>
-      `;
-    } else {
-      content = `
-        <rect x="52" y="114" width="104" height="11" rx="4" class="tev-eq-pad" />
-        <rect x="68" y="125" width="8" height="39" class="tev-eq-frame" />
-        <rect x="136" y="125" width="8" height="39" class="tev-eq-frame" />
-        <ellipse cx="64" cy="105" rx="9" ry="8.5" class="tev-body" />
-        <path d="M74 100 L122 102 L122 114 L74 114 Z" class="tev-body" />
-        <rect x="118" y="102" width="24" height="13" rx="4" class="tev-shorts" />
-        <path d="M138 106 L168 122 L163 132 L134 116 Z" class="tev-body" />
-        <path d="M161 124 L165 162 L155 162 L152 126 Z" class="tev-body" />
-        <rect x="82" y="74" width="11" height="30" rx="5" class="tev-body" />
-        <path d="M82 77 C76 82, 76 93, 81 100 L87 98 L87 78 Z" class="tev-red" />
-        <g transform="translate(88, 76)"><g class="a-skull-fa"><rect x="-4" y="-28" width="8" height="28" rx="4" class="tev-body" /><circle cx="0" cy="-29" r="9" class="tev-eq-plate" /><circle cx="0" cy="-29" r="3" class="tev-accent" /></g></g>
-      `;
-    }
-
-    return `
-      <svg class="tev-scene-svg" viewBox="0 0 220 176" role="img" aria-label="${spec.label || "Execuție exercițiu"}">
-        <!-- Atmosferă Studio & Umbră de Podea -->
-        <rect x="0" y="0" width="220" height="176" fill="url(#tev-studio-spot)" />
-        <ellipse cx="110" cy="164" rx="76" ry="7.5" fill="url(#tev-floor-shadow)" />
-        <line x1="22" y1="164" x2="198" y2="164" class="tev-eq-floor" />
-        ${buildMotionCueSVG(spec.dir)}
-        ${content}
-      </svg>
-    `;
-  }
-
-  // --------------------------------------------------------------------------
-  // 6. HARTA ANATOMICĂ COMPLETĂ FAȚĂ + SPATE (CU STRIAȚII MUSCULARE)
-  // --------------------------------------------------------------------------
   const SIL = `M 100 13 C 110 13,116 21,116 32 C 116 42,111 49,107 53 L 108 63 C 118 67,132 71,145 76 C 156 81,161 93,160 109 C 163 126,166 144,166 158 C 172 175,177 195,180 214 C 184 224,185 235,180 242 C 175 246,170 242,168 234 L 166 220 C 160 202,153 182,148 164 C 145 150,143 135,139 120 C 138 136,132 156,128 176 C 127 186,133 196,135 212 C 139 236,137 268,131 298 C 130 305,131 312,133 322 C 136 338,133 360,126 382 C 126 390,132 398,133 404 C 133 409,123 411,114 409 C 109 408,108 402,110 392 L 112 380 C 108 358,107 334,110 310 C 108 296,105 266,102 224 C 101 218,99 218,98 224 C 95 266,92 296,90 310 C 93 334,92 358,88 380 L 90 392 C 92 402,91 408,86 409 C 77 411,67 409,67 404 C 68 398,74 390,74 382 C 67 360,64 338,67 322 C 69 312,70 305,69 298 C 63 268,61 236,65 212 C 67 196,73 186,72 176 C 68 156,62 136,61 120 C 57 135,55 150,52 164 C 47 182,40 202,34 220 L 32 234 C 30 242,25 246,20 242 C 15 235,16 224,20 214 C 23 195,28 175,34 158 C 34 144,37 126,40 109 C 39 93,44 81,55 76 C 68 71,82 67,92 63 L 93 53 C 89 49,84 42,84 32 C 84 21,90 13,100 13 Z`;
 
   function buildFullAnatomyDualHTML(anatomy, showLabels = true) {
@@ -1332,45 +1423,6 @@
     `;
   }
 
-  // --------------------------------------------------------------------------
-  // 7. ASAMBLARE WIDGET + COMUTATOR GLOBAL ÎN BIBLIOTECA EXERCIȚII
-  // --------------------------------------------------------------------------
-  function populateCardStage(wrap, ex, variant) {
-    const spec = getExerciseSpec(ex);
-    const realUrl = getCustomRealMediaUrl(ex);
-    wrap.classList.remove("tev-paused");
-
-    if (realUrl) {
-      wrap.innerHTML = `<img class="tev-real-media" src="${realUrl}" alt="${ex?.name || ""}" loading="lazy" />`;
-      return;
-    }
-
-    if (variant === "card" && libraryVisualMode === "anatomy") {
-      wrap.innerHTML = `
-        ${buildFullAnatomyDualHTML(spec.anatomy, true)}
-        <span class="tev-target-tag"><span class="tev-target-dot"></span>${spec.label}</span>
-      `;
-      return;
-    }
-
-    wrap.innerHTML = `
-      ${buildExerciseSceneSVG(spec)}
-      ${variant === "card" ? `
-        <span class="tev-target-tag"><span class="tev-target-dot"></span>${spec.label}</span>
-        <button type="button" class="tev-pause-btn" data-tev-pause="true" title="Pauză / Redare">||</button>
-      ` : ""}
-    `;
-
-    const pauseBtn = wrap.querySelector('[data-tev-pause="true"]');
-    if (pauseBtn) {
-      pauseBtn.onclick = (e) => {
-        e.stopPropagation();
-        const isPaused = wrap.classList.toggle("tev-paused");
-        pauseBtn.textContent = isPaused ? "▶" : "||";
-      };
-    }
-  }
-
   function buildVisualWidget(ex, variant) {
     const spec = getExerciseSpec(ex);
     const realUrl = getCustomRealMediaUrl(ex);
@@ -1381,120 +1433,60 @@
     wrap.dataset.tevExId = ex?.id || "";
     wrap.dataset.tevVariant = variant;
 
-    if (variant === "thumb") {
-      if (realUrl) {
-        wrap.innerHTML = `<img class="tev-real-media" src="${realUrl}" alt="${ex?.name || ""}" />`;
-      } else {
-        wrap.innerHTML = buildExerciseSceneSVG(spec);
-      }
+    if (realUrl) {
+      wrap.innerHTML = `<img class="tev-real-media" src="${realUrl}" alt="${ex?.name || ""}" loading="lazy" />`;
       return wrap;
     }
 
     if (variant === "detail") {
-      let viewMode = realUrl ? "real" : libraryVisualMode === "anatomy" ? "anatomy" : "scene";
-      let paused = false;
-
+      let mode = "3d";
       const renderDetail = () => {
-        wrap.classList.toggle("tev-paused", paused);
-        if (viewMode === "real" && realUrl) {
+        if (mode === "2d") {
+          destroyDetail3D();
           wrap.innerHTML = `
-            <button type="button" class="tev-mode-switch" data-tev-toggle="true">🔴 Harta Mușchilor</button>
-            <img class="tev-real-media" src="${realUrl}" alt="${ex?.name || ""}" />
-          `;
-        } else if (viewMode === "anatomy") {
-          wrap.innerHTML = `
-            <button type="button" class="tev-mode-switch" data-tev-toggle="true">▶ Execuție Aparat</button>
+            <button type="button" class="tev-mode-switch" data-tev-toggle="true">Studio 3D Live</button>
             ${buildFullAnatomyDualHTML(spec.anatomy, true)}
             <span class="tev-target-tag"><span class="tev-target-dot"></span>${spec.label}</span>
           `;
         } else {
           wrap.innerHTML = `
-            <button type="button" class="tev-mode-switch" data-tev-toggle="true">🔴 Harta Mușchilor</button>
-            ${buildExerciseSceneSVG(spec)}
-            <span class="tev-target-tag"><span class="tev-target-dot"></span>${spec.label}</span>
-            <button type="button" class="tev-pause-btn" data-tev-pause="true" title="Pauză / Redare">${paused ? "▶" : "||"}</button>
+            <button type="button" class="tev-mode-switch" data-tev-toggle="true">Atlas 2D</button>
+            <div class="tev-3d-controls">
+              <button type="button" class="tev-ctrl-btn" data-tev-3d-slow="true" title="Încetinitor 0.5x">0.5×</button>
+              <button type="button" class="tev-ctrl-btn" data-tev-3d-pause="true" title="Pauză / Redare">||</button>
+            </div>
+            <div class="tev-3d-slot">
+              <div style="height:100%;display:flex;align-items:center;justify-content:center;font-size:12px;color:#8E8E93;">Se încarcă aparatul 3D...</div>
+            </div>
+            <span class="tev-target-tag"><span class="tev-target-dot"></span>${spec.label} • 360°</span>
+            <div class="tev-cam-strip">
+              <button type="button" class="tev-cam-pill" data-tev-cam="34">3/4</button>
+              <button type="button" class="tev-cam-pill" data-tev-cam="front">Față</button>
+              <button type="button" class="tev-cam-pill" data-tev-cam="side">Lat</button>
+              <button type="button" class="tev-cam-pill" data-tev-cam="back">Spate</button>
+            </div>
           `;
+          mountReal3DExerciseStudio(wrap, spec).then((ok) => {
+            if (!ok && wrap.isConnected && mode === "3d") { mode = "2d"; renderDetail(); }
+          });
         }
-
-        const toggleBtn = wrap.querySelector('[data-tev-toggle="true"]');
-        if (toggleBtn) {
-          toggleBtn.onclick = (e) => {
-            e.stopPropagation();
-            if (viewMode === "anatomy") viewMode = realUrl ? "real" : "scene";
-            else viewMode = "anatomy";
-            renderDetail();
-          };
-        }
-
-        const pauseBtn = wrap.querySelector('[data-tev-pause="true"]');
-        if (pauseBtn) {
-          pauseBtn.onclick = (e) => {
-            e.stopPropagation();
-            paused = !paused;
-            renderDetail();
-          };
-        }
+        const tgl = wrap.querySelector('[data-tev-toggle="true"]');
+        if (tgl) { tgl.onclick = (e) => { e.stopPropagation(); mode = mode === "3d" ? "2d" : "3d"; renderDetail(); }; }
       };
-
       renderDetail();
       return wrap;
     }
 
-    populateCardStage(wrap, ex, variant);
-    return wrap;
-  }
-
-  function refreshAllLibraryCards() {
-    document.querySelectorAll('.tev-stage[data-tev-variant="card"]').forEach((wrap) => {
-      const ex = findExerciseByAltOrId(wrap.dataset.tevExId);
-      if (ex) populateCardStage(wrap, ex, "card");
-    });
-  }
-
-  function injectLibraryViewToggle() {
-    if (typeof state === "undefined" || state.activeTab !== "exercises") return;
-    const headerCard = document.querySelector("main section.card-clean");
-    if (!headerCard) return;
-
-    let toggle = document.getElementById("tev-library-mode-toggle");
-    if (!toggle) {
-      toggle = document.createElement("div");
-      toggle.id = "tev-library-mode-toggle";
-      toggle.className = "tev-lib-toggle";
-      toggle.setAttribute("role", "tablist");
-      toggle.setAttribute("aria-label", "Mod vizualizare exerciții");
-
-      const addBtn = headerCard.querySelector("button.btn-primary");
-      if (addBtn && addBtn.parentElement) {
-        const rightWrap = document.createElement("div");
-        rightWrap.style.cssText = "display:flex;align-items:center;flex-wrap:wrap;gap:10px;";
-        addBtn.parentElement.insertBefore(rightWrap, addBtn);
-        rightWrap.appendChild(toggle);
-        rightWrap.appendChild(addBtn);
-      } else {
-        headerCard.appendChild(toggle);
-      }
-    }
-
-    toggle.innerHTML = `
-      <button type="button" class="tev-lib-toggle-btn ${libraryVisualMode === "scene" ? "active" : ""}" data-tev-lib="scene">▶ Execuție</button>
-      <button type="button" class="tev-lib-toggle-btn ${libraryVisualMode === "anatomy" ? "active" : ""}" data-tev-lib="anatomy">🔴 Anatomie</button>
+    wrap.innerHTML = `
+      ${buildFullAnatomyDualHTML(spec.anatomy, variant === "card")}
+      ${variant === "card" ? `<span class="tev-3d-badge">3D Aparat</span><span class="tev-target-tag"><span class="tev-target-dot"></span>${spec.label}</span>` : ""}
     `;
-
-    toggle.querySelectorAll("[data-tev-lib]").forEach((btn) => {
-      btn.onclick = () => {
-        libraryVisualMode = btn.dataset.tevLib;
-        injectLibraryViewToggle();
-        refreshAllLibraryCards();
-      };
-    });
+    return wrap;
   }
 
   function detectVariantForImg(img) {
     if (img.closest(".swap-alt-thumb") || img.closest(".w-12.h-12")) return "thumb";
-    if (img.closest("#modal-root")) {
-      return img.classList.contains("exercise-image") ? "detail" : "picker";
-    }
+    if (img.closest("#modal-root")) return img.classList.contains("exercise-image") ? "detail" : "picker";
     if (img.classList.contains("exercise-image") || img.closest(".exercise-card")) return "card";
     return null;
   }
@@ -1502,13 +1494,8 @@
   function upgradeAllExerciseVisuals() {
     ensureSharedSvgDefs();
     injectStyles();
-    injectLibraryViewToggle();
-
-    const imgs = document.querySelectorAll("img");
-    for (const img of imgs) {
-      if (img.closest(".tev-stage") || img.closest(".tc-brand-logo-box") || img.closest(".tc-modal-brand-logo")) {
-        continue;
-      }
+    for (const img of document.querySelectorAll("img")) {
+      if (img.closest(".tev-stage") || img.closest(".tc-brand-logo-box") || img.closest(".tc-modal-brand-logo")) continue;
       const variant = detectVariantForImg(img);
       if (!variant) continue;
       const ex = findExerciseByAltOrId(img.getAttribute("alt") || "");
@@ -1538,17 +1525,11 @@
     let raf = 0;
     const obs = new MutationObserver(() => {
       if (raf) return;
-      raf = requestAnimationFrame(() => {
-        raf = 0;
-        upgradeAllExerciseVisuals();
-      });
+      raf = requestAnimationFrame(() => { raf = 0; upgradeAllExerciseVisuals(); });
     });
     obs.observe(document.body, { childList: true, subtree: true });
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", boot);
-  } else {
-    boot();
-  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
 })();
