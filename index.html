@@ -2559,6 +2559,22 @@ img.exercise-image,
       *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
     }
   </style>
+
+  <style>
+    /* ===== Ținte de atingere >= 40px (Runda 2b) ===== */
+    .hit-44 { position: relative; }
+    .hit-44::after { content: ""; position: absolute; inset: -8px; }
+    .anatomy-mode-btn, .anatomy-toggle-btn, .thc-seg-btn, .twt-seg-btn, .tgpu-seg-btn,
+    .t3d-mode-pill, .t3d-cam-btn, .t3d-gyro-btn, .t3d-inspect-btn, .twp-note-pill,
+    #twasm-hero-dots-pill, .workout-swap-btn, .anatomy-pill-btn {
+      min-height: 40px !important;
+      display: inline-flex !important; align-items: center !important; justify-content: center !important;
+    }
+    .workout-swap-btn { min-width: 40px !important; }
+    .twt-seg-btn, .tgpu-seg-btn, .t3d-cam-btn { min-width: 44px; }
+    .smart-prop-summary { min-height: 44px; }
+    details > summary.list-none { min-height: 44px; }
+  </style>
 </head>
 <body class="bg-[#050507] text-[#F5F5F7] antialiased selection:bg-[#FF4D00] selection:text-white">
   <!-- Container Notificări Toast -->
@@ -3369,7 +3385,7 @@ img.exercise-image,
             </span>
             <div class="flex items-center gap-2.5">
               <span class="font-display text-2xl font-extrabold text-[#F5F5F7] tabular-nums">${calc.validTotal} <span class="text-xs font-sans font-semibold text-[#8E8E93]">KG TOTAL</span></span>
-              ${isPreview ? `<button type="button" onclick="clearPlatePreview()" class="btn-secondary min-h-[32px] py-1 px-2.5 text-[11px]">Revino la ${state.plateTargetWeight} kg</button>` : ""}
+              ${isPreview ? `<button type="button" onclick="clearPlatePreview()" class="btn-secondary min-h-[40px] py-1 px-2.5 text-[11px]">Revino la ${state.plateTargetWeight} kg</button>` : ""}
             </div>
           </div>
 
@@ -3434,7 +3450,7 @@ img.exercise-image,
                 <div class="relative flex items-start gap-3.5 ${isLast ? "" : "pb-5"}">
                   ${!isLast ? `<div class="absolute left-[13px] top-7 bottom-0 w-[1.5px] ${checked ? "bg-[#22C55E]/60" : "bg-white/[0.08]"}"></div>` : ""}
                   <button type="button" onclick="toggleWarmupStep('${s.id}')"
-                    class="relative z-10 mt-0.5 w-7 h-7 rounded-full border flex items-center justify-center text-[11px] font-bold transition cursor-pointer shrink-0 tabular-nums ${
+                    class="hit-44 relative z-10 mt-0.5 w-7 h-7 rounded-full border flex items-center justify-center text-[11px] font-bold transition cursor-pointer shrink-0 tabular-nums ${
                       checked
                         ? "bg-[#22C55E] border-[#22C55E] text-[#050507]"
                         : s.isMain
@@ -3460,7 +3476,7 @@ img.exercise-image,
                     <div class="flex items-center gap-2.5 ml-auto">
                       <span class="font-display text-2xl font-extrabold text-[#F5F5F7] tabular-nums">${s.weight} <span class="text-xs font-sans font-semibold text-[#8E8E93]">kg</span></span>
                       <button type="button" onclick="previewWarmupOnBar(${s.weight})"
-                        class="btn-secondary min-h-[32px] py-1 px-2.5 text-[11px] ${isPreviewed ? "border-[#FF4D00] text-[#FF4D00]" : ""}">
+                        class="btn-secondary min-h-[40px] py-1 px-2.5 text-[11px] ${isPreviewed ? "border-[#FF4D00] text-[#FF4D00]" : ""}">
                         <i data-lucide="eye" class="w-3.5 h-3.5"></i>
                         Bară
                       </button>
@@ -3745,7 +3761,7 @@ img.exercise-image,
                         <span class="text-[11px] text-[#8E8E93] block">Țintă ${selAnalysis.nextTier} (${state.selectedPredictiveReps} rep)</span>
                         <div class="flex items-center gap-2">
                           <span class="font-display text-2xl font-extrabold text-[#FF4D00]">${selAnalysis.targetWeightForReps} kg</span>
-                          <button type="button" onclick="openPlatesWithWeight(${Math.round(selAnalysis.targetWeightForReps)})" class="btn-secondary min-h-[30px] py-1 px-2 text-[10px]">Discuri</button>
+                          <button type="button" onclick="openPlatesWithWeight(${Math.round(selAnalysis.targetWeightForReps)})" class="btn-secondary min-h-[40px] py-1 px-2 text-[10px]">Discuri</button>
                         </div>
                       </div>
                     </div>` : `
@@ -4136,7 +4152,7 @@ img.exercise-image,
                               <div class="col-span-3 flex items-center gap-1.5">
                                 <span class="text-xs font-extrabold tabular-nums w-4 text-center ${s.completed ? "text-[#22C55E]" : "text-[#F5F5F7]"}">${s.setNumber}</span>
                                 <select onchange="updateSetField('${item.id}','${s.id}','setType',this.value)"
-                                  class="bg-[#18181C] border border-white/[0.07] rounded-lg px-1.5 py-1 text-[10px] font-bold text-[#FF4D00] outline-none">
+                                  class="bg-[#18181C] border border-white/[0.07] rounded-lg px-2 py-2 min-h-[40px] text-[10px] font-bold text-[#FF4D00] outline-none">
                                   ${["W", "N", "D", "F"].map((t) => `<option value="${t}" ${(s.setType || "N") === t ? "selected" : ""}>${t}</option>`).join("")}
                                 </select>
                                 ${rm > 0 ? `<span class="hidden sm:inline text-[10px] text-[#8E8E93] tabular-nums ml-0.5">${rm}</span>` : ""}
