@@ -44,9 +44,9 @@
             temperGreen: '#22C55E',
           },
           fontFamily: {
-            sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
-            display: ['"Barlow Condensed"', 'sans-serif'],
-            mono: ['"Barlow Condensed"', '"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            sans: ['"Plus Jakarta Sans"', '"Jakarta Fallback"', 'system-ui', '-apple-system', 'sans-serif'],
+            display: ['"Barlow Condensed"', '"Barlow Fallback"', 'sans-serif'],
+            mono: ['"Barlow Condensed"', '"Barlow Fallback"', '"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
           },
         },
       },
@@ -65,6 +65,15 @@
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js" defer></script>
 
   <style>
+    /* Fonturi de rezervă cu metrici potrivite: textul nu mai sare când se încarcă fonturile Google */
+    @font-face{font-family:"Barlow Fallback";src:local("Arial"),local("Helvetica Neue"),local("Helvetica");font-weight:400 700;size-adjust:75%;ascent-override:133.3%;descent-override:26.7%;line-gap-override:0%}
+    @font-face{font-family:"Barlow Fallback";src:local("Arial"),local("Helvetica Neue"),local("Helvetica");font-weight:800 900;size-adjust:65%;ascent-override:153.8%;descent-override:30.8%;line-gap-override:0%}
+    @font-face{font-family:"Jakarta Fallback";src:local("Arial"),local("Helvetica Neue"),local("Helvetica");font-weight:400 599;size-adjust:103.5%;ascent-override:98.6%;descent-override:29.0%;line-gap-override:0%}
+    @font-face{font-family:"Jakarta Fallback";src:local("Arial"),local("Helvetica Neue"),local("Helvetica");font-weight:600 799;size-adjust:97%;ascent-override:105.2%;descent-override:30.9%;line-gap-override:0%}
+    @font-face{font-family:"Jakarta Fallback";src:local("Arial"),local("Helvetica Neue"),local("Helvetica");font-weight:800 900;size-adjust:92%;ascent-override:110.9%;descent-override:32.6%;line-gap-override:0%}
+  </style>
+
+  <style>
     :root {
       --bg-oled: #050507;
       --surface-1: #111114;
@@ -81,14 +90,14 @@
     html, body {
       background-color: var(--bg-oled);
       color: var(--text-primary);
-      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      font-family: 'Plus Jakarta Sans', 'Jakarta Fallback', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
       overflow-x: hidden;
     }
 
     .font-display {
-      font-family: 'Barlow Condensed', sans-serif;
+      font-family: 'Barlow Condensed', 'Barlow Fallback', sans-serif;
       font-variant-numeric: tabular-nums;
       letter-spacing: 0.02em;
     }
@@ -103,8 +112,8 @@
 
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #050507; }
-    ::-webkit-scrollbar-thumb { background: #24242A; border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #FF4D00; }
+    ::-webkit-scrollbar-thumb { background: #24242A; border-radius: 9999px; }@media (hover: hover) and (pointer: fine) {
+    ::-webkit-scrollbar-thumb:hover { background: #FF4D00; }}
 
     input[type="range"] { accent-color: #FF4D00; }
 
@@ -143,8 +152,8 @@
       cursor: pointer;
       transition: background-color 150ms ease, transform 150ms ease, opacity 150ms ease;
       -webkit-tap-highlight-color: transparent;
-    }
-    .btn-primary:hover { background-color: var(--accent-hover); }
+    }@media (hover: hover) and (pointer: fine) {
+    .btn-primary:hover { background-color: var(--accent-hover); }}
     .btn-primary:active { transform: scale(0.98); }
 
     .btn-secondary {
@@ -163,12 +172,12 @@
       cursor: pointer;
       transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease, color 150ms ease;
       -webkit-tap-highlight-color: transparent;
-    }
+    }@media (hover: hover) and (pointer: fine) {
     .btn-secondary:hover {
       background-color: rgba(255, 255, 255, 0.09);
       border-color: rgba(255, 255, 255, 0.14);
       color: #FFFFFF;
-    }
+    }}
     .btn-secondary:active { transform: scale(0.98); }
 
     .btn-danger-subtle {
@@ -187,11 +196,11 @@
       cursor: pointer;
       transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
       -webkit-tap-highlight-color: transparent;
-    }
+    }@media (hover: hover) and (pointer: fine) {
     .btn-danger-subtle:hover {
       background-color: rgba(239, 68, 68, 0.1);
       border-color: rgba(239, 68, 68, 0.45);
-    }
+    }}
     .btn-danger-subtle:active { transform: scale(0.98); }
 
     .input-premium {
@@ -288,10 +297,10 @@
       border: 1px solid rgba(255, 255, 255, 0.07);
       border-radius: 20px;
       transition: border-color 0.2s ease, transform 0.2s ease;
-    }
+    }@media (hover: hover) and (pointer: fine) {
     .exercise-card:hover, .card:hover {
       border-color: rgba(255, 77, 0, 0.45);
-    }
+    }}
 
     .exercise-image, .card img {
       width: 100%;
@@ -413,8 +422,8 @@
       border-radius: 4px;
       transition: transform 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
       cursor: pointer;
-    }
-    .heatmap-cell:hover { transform: scale(1.14); }
+    }@media (hover: hover) and (pointer: fine) {
+    .heatmap-cell:hover { transform: scale(1.14); }}
     .heatmap-cell.level-0 { background-color: #18181C; border: 1px solid rgba(255, 255, 255, 0.04); }
     .heatmap-cell.level-1 { background-color: rgba(255, 77, 0, 0.30); border: 1px solid rgba(255, 77, 0, 0.40); }
     .heatmap-cell.level-2 { background-color: rgba(255, 77, 0, 0.62); border: 1px solid rgba(255, 77, 0, 0.78); }
@@ -453,7 +462,7 @@
   background: transparent;
   border: none;
   cursor: pointer;
-  transition: all 160ms ease;
+  transition: background-color 160ms ease, color 160ms ease;
 }
 
 .anatomy-toggle-btn.active {
@@ -659,11 +668,11 @@ input[type="number"] {
 ::-webkit-scrollbar-thumb {
   background: #27272E;
   border-radius: 999px;
-}
+}@media (hover: hover) and (pointer: fine) {
 
 ::-webkit-scrollbar-thumb:hover {
   background: #3A3A44;
-}
+}}
 
 /* 2. Stil «Blueprint Dark Mode» pentru ilustrațiile de exerciții */
 
@@ -759,11 +768,11 @@ img.exercise-image,
   cursor: pointer;
   white-space: nowrap;
   transition: background-color 180ms ease, color 180ms ease, transform 120ms ease;
-}
+}@media (hover: hover) and (pointer: fine) {
 
 .anatomy-mode-btn:hover:not(.active) {
   color: #F5F5F7;
-}
+}}
 
 .anatomy-mode-btn:active {
   transform: scale(0.97);
@@ -1167,7 +1176,7 @@ img.exercise-image,
 }
 
 .best-set-main-val {
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: "Barlow Condensed", 'Barlow Fallback', sans-serif;
   font-size: 24px;
   font-weight: 800;
   color: #F5F5F7;
@@ -1360,12 +1369,12 @@ img.exercise-image,
   text-align: left;
   cursor: pointer;
   transition: background-color 160ms ease, border-color 160ms ease, transform 120ms ease;
-}
+}@media (hover: hover) and (pointer: fine) {
 
 .alt-detail-item:hover {
   background: #1F1F25;
   border-color: rgba(255, 77, 0, 0.38);
-}
+}}
 
 .alt-detail-item:active {
   transform: scale(0.985);
@@ -1423,13 +1432,13 @@ img.exercise-image,
   cursor: pointer;
   white-space: nowrap;
   transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 120ms ease;
-}
+}@media (hover: hover) and (pointer: fine) {
 
 .workout-swap-btn:hover {
   background: rgba(255, 77, 0, 0.12);
   border-color: rgba(255, 77, 0, 0.4);
   color: #FFFFFF;
-}
+}}
 
 .workout-swap-btn:active {
   transform: scale(0.97);
@@ -1511,12 +1520,12 @@ img.exercise-image,
   background: #18181C;
   border: 1px solid rgba(255, 255, 255, 0.06);
   transition: border-color 160ms ease, background-color 160ms ease;
-}
+}@media (hover: hover) and (pointer: fine) {
 
 .swap-alt-row:hover {
   border-color: rgba(255, 77, 0, 0.35);
   background: #1D1D22;
-}
+}}
 
 .swap-alt-thumb {
   width: 44px;
@@ -1551,11 +1560,11 @@ img.exercise-image,
   cursor: pointer;
   flex-shrink: 0;
   transition: background-color 150ms ease, transform 120ms ease;
-}
+}@media (hover: hover) and (pointer: fine) {
 
 .swap-action-btn:hover {
   background: #FF621F;
-}
+}}
 
 .swap-action-btn:active {
   transform: scale(0.96);
@@ -1875,7 +1884,7 @@ img.exercise-image,
 }
 
 .anatomy-detail-big-value {
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: "Barlow Condensed", 'Barlow Fallback', sans-serif;
   font-size: 28px;
   font-weight: 800;
   line-height: 1;
@@ -1959,7 +1968,7 @@ img.exercise-image,
 
 .heatmap-cell-interactive:active {
   transform: scale(0.88);
-}
+}@media (hover: hover) and (pointer: fine) {
 
 /* Reacție vizuală dedicată pentru zilele portocalii (cu antrenament) */
 .heatmap-cell-active:hover {
@@ -1968,12 +1977,12 @@ img.exercise-image,
   box-shadow: 0 0 10px rgba(255, 77, 0, 0.55);
   z-index: 2;
   position: relative;
-}
+}}@media (hover: hover) and (pointer: fine) {
 
 /* Reacție discretă pentru zilele gri (odihnă) */
 .heatmap-cell-rest:hover {
   filter: brightness(1.25);
-}
+}}
 
 /* Toast discret Stealth OLED (~2 secunde) pentru zile de odihnă sau cardio */
 #titan-consistency-toast {
@@ -2069,12 +2078,12 @@ img.exercise-image,
   cursor: pointer;
   touch-action: manipulation;
   transition: background-color 150ms ease, border-color 150ms ease, transform 120ms ease;
-}
+}@media (hover: hover) and (pointer: fine) {
 
 .titan-day-back-btn:hover {
   background: #1C1C22;
   border-color: rgba(255, 77, 0, 0.45);
-}
+}}
 
 .titan-day-back-btn:active {
   transform: scale(0.96);
@@ -2163,7 +2172,7 @@ img.exercise-image,
 }
 
 .titan-day-stat-val {
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: "Barlow Condensed", 'Barlow Fallback', sans-serif;
   font-size: 22px;
   font-weight: 800;
   color: #F5F5F7;
@@ -2357,12 +2366,12 @@ img.exercise-image,
   justify-content: space-between;
   gap: 8px;
   transition: border-color 160ms ease, background-color 160ms ease, transform 140ms ease;
-}
+}@media (hover: hover) and (pointer: fine) {
 
 .smart-prop-card:hover {
   border-color: rgba(255, 77, 0, 0.38);
   background: #1A1A20;
-}
+}}
 
 .smart-prop-card-top {
   display: flex;
@@ -2442,11 +2451,11 @@ img.exercise-image,
   flex-shrink: 0;
   touch-action: manipulation;
   transition: background-color 150ms ease, transform 120ms ease, box-shadow 150ms ease;
-}
+}@media (hover: hover) and (pointer: fine) {
 
 .smart-prop-start-btn:hover {
   background: #FF621F;
-}
+}}
 
 /* === Etapa 0: fix-uri transversale (mobil) === */
 /* Toast "Update" din cloud.js: nu mai e strivit într-o coloană îngustă */
@@ -2530,6 +2539,26 @@ img.exercise-image,
 
 
 
+
+  <style>
+    /* ===== Mișcare (Runda 2) ===== */
+    button:not(:disabled), [role="button"] { transition: scale .14s cubic-bezier(.23,1,.32,1); }
+    button:not(:disabled):active, [role="button"]:active { scale: .97; }
+    .anatomy-muscle-zone, .tsui-journal-card { scale: none !important; }
+    @keyframes tabEnter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    .tab-enter { animation: tabEnter .2s cubic-bezier(.23,1,.32,1) both; }
+    @keyframes mBackdropIn { from { opacity: 0; } }
+    @keyframes mPanelIn { from { opacity: 0; transform: translateY(10px) scale(.96); } }
+    .m-enter { animation: mBackdropIn .18s ease-out both; }
+    .m-enter > :first-child { animation: mPanelIn .24s cubic-bezier(.23,1,.32,1) both; will-change: transform; }
+    .m-grabber { position: absolute; top: 0; left: 50%; translate: -50% 0; width: 120px; height: 30px; z-index: 20; touch-action: none; }
+    .m-grabber::after { content: ""; position: absolute; top: 8px; left: 50%; translate: -50% 0; width: 38px; height: 4px; border-radius: 4px; background: rgba(150,150,160,.75); box-shadow: 0 0 0 1px rgba(0,0,0,.25); }
+    @media (hover: hover) and (pointer: fine) { .m-grabber { display: none; } }
+    .m-dragging, .m-dragging > :first-child { transition: none !important; animation: none !important; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+    }
+  </style>
 </head>
 <body class="bg-[#050507] text-[#F5F5F7] antialiased selection:bg-[#FF4D00] selection:text-white">
   <!-- Container Notificări Toast -->
@@ -5633,11 +5662,11 @@ window.handleAnatomyHover = function (event, muscleName) {
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.08);">
       <div>
         <div style="font-size:10px;color:#8E8E93;text-transform:uppercase;letter-spacing:0.06em;">1RM Estimat</div>
-        <div style="font-family:'Barlow Condensed',sans-serif;font-size:18px;font-weight:700;color:#F5F5F7;font-variant-numeric:tabular-nums;">${info.oneRM} kg</div>
+        <div style="font-family:'Barlow Condensed', 'Barlow Fallback', sans-serif;font-size:18px;font-weight:700;color:#F5F5F7;font-variant-numeric:tabular-nums;">${info.oneRM} kg</div>
       </div>
       <div>
         <div style="font-size:10px;color:#8E8E93;text-transform:uppercase;letter-spacing:0.06em;">Recuperare</div>
-        <div style="font-family:'Barlow Condensed',sans-serif;font-size:18px;font-weight:700;color:${getAnatomyRecoveryColor(info.recovery)};font-variant-numeric:tabular-nums;">${info.recovery}%</div>
+        <div style="font-family:'Barlow Condensed', 'Barlow Fallback', sans-serif;font-size:18px;font-weight:700;color:${getAnatomyRecoveryColor(info.recovery)};font-variant-numeric:tabular-nums;">${info.recovery}%</div>
       </div>
     </div>
   `;
@@ -8498,6 +8527,7 @@ function isGenericDefaultWorkoutName(rawName) {
   <script type="module" src="./titan-3d.js"></script>
   <script src="./titan-gpu.js"></script>
   <script src="./titan-wasm.js"></script>
+  <script src="./motion.js"></script>
   <script type="module" src="./anatomy-3d.js"></script>
   <script type="module" src="./cloud.js"></script>
   

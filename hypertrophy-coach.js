@@ -193,7 +193,7 @@
         color: #8E8E93;
       }
       .thc-kpi-val {
-        font-family: "Barlow Condensed", sans-serif;
+        font-family: "Barlow Condensed", "Barlow Fallback", sans-serif;
         font-size: 26px;
         font-weight: 800;
         color: #F5F5F7;
@@ -260,7 +260,7 @@
         font-variant-numeric: tabular-nums;
       }
       .thc-sets-num {
-        font-family: "Barlow Condensed", sans-serif;
+        font-family: "Barlow Condensed", "Barlow Fallback", sans-serif;
         font-size: 22px;
         font-weight: 800;
         line-height: 1;
