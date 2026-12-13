@@ -44,9 +44,10 @@
   function getDashViewMode() {
     try {
       const v = sessionStorage.getItem(DASH_VIEW_SESSION_KEY);
-      if (v && ["all", "overview", "anatomy", "history"].includes(v)) return v;
+      if (v === "history") return "overview";
+      if (v && ["all", "overview", "anatomy"].includes(v)) return v;
     } catch {}
-    return "all";
+    return "overview";
   }
 
   function setDashViewMode(mode) {
@@ -189,11 +190,11 @@
         padding: 5px; border-radius: 18px; background: rgba(14, 15, 20, 0.94);
         border: 1px solid rgba(255, 255, 255, 0.075);
       }
-      .tsui-dash-pills { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; width: 100%; }
+      .tsui-dash-pills { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; width: 100%; }
       @media (min-width: 640px) { .tsui-dash-pills { width: auto; display: inline-flex; } }
       .tsui-dash-pill {
-        border: none; background: transparent; color: #8A8F98; font-size: 11.5px; font-weight: 700;
-        padding: 8px 10px; border-radius: 13px; cursor: pointer; white-space: nowrap; text-align: center;
+        border: none; background: transparent; color: #8A8F98; font-size: 12.5px; font-weight: 700;
+        min-height: 40px; padding: 8px 14px; border-radius: 13px; cursor: pointer; white-space: nowrap; text-align: center;
         -webkit-tap-highlight-color: transparent; touch-action: manipulation;
       }
       .tsui-dash-pill.active {
@@ -392,18 +393,14 @@
     if (forceRedraw || bar.dataset.renderedMode !== mode) {
       bar.dataset.renderedMode = mode;
       const tabs = [
-        { id: "all", label: "Toate" },
         { id: "overview", label: "Esențial" },
-        { id: "anatomy", label: "Anatomie" },
-        { id: "history", label: "Consistență" }
+        { id: "anatomy", label: "Analiză" },
+        { id: "all", label: "Toate" }
       ];
       bar.innerHTML = `
         <div class="tsui-dash-pills">
           ${tabs.map((t) => `<button type="button" class="tsui-dash-pill ${mode === t.id ? "active" : ""}" data-dash-view="${t.id}">${t.label}</button>`).join("")}
         </div>
-        <span class="hidden sm:inline text-[11px] font-semibold text-[#71717A] pr-2">
-          ${mode === "all" ? "Toate modulele vizibile" : mode === "overview" ? "Readiness, Radar 5-Axe & Volum 3D" : mode === "anatomy" ? "Scanner, Volum Săptămânal & 1RM" : "Evoluție Volum 3D & Calendar Streak"}
-        </span>
       `;
       bar.querySelectorAll("[data-dash-view]").forEach((btn) => {
         btn.onclick = () => setDashViewMode(btn.dataset.dashView);
@@ -424,9 +421,8 @@
       const isHeatmap = Boolean(child.querySelector(".consistency-heatmap-grid"));
 
       let visible = true;
-      if (mode === "overview") visible = isCommand || isVolChart;
-      else if (mode === "anatomy") visible = isAnatomy || isWeeklyVol || isMuscleGrid;
-      else if (mode === "history") visible = isVolChart || isHeatmap;
+      if (mode === "overview") visible = isVolChart || isHeatmap;
+      else if (mode === "anatomy") visible = isCommand || isAnatomy || isWeeklyVol || isMuscleGrid;
 
       child.classList.toggle("tsui-dash-hidden", !visible);
     });

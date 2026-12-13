@@ -9,6 +9,7 @@
     
   <!-- PWA & Instalare iOS / Android -->
   <link rel="manifest" href="./manifest.json" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="TitanLift" />
@@ -2261,10 +2262,10 @@ img.exercise-image,
   /* === MODIFICAREA #8: WORKOUT-URI PROPUSE DIN ISTORIC + AUTO-DENUMIRE INTELIGENTĂ === */
 
 .smart-prop-section {
-  background: linear-gradient(145deg, rgba(255, 77, 0, 0.06) 0%, #111114 48%);
-  border: 1px solid rgba(255, 77, 0, 0.22);
+  background: #111114;
+  border: 1px solid rgba(255, 255, 255, 0.07);
   border-radius: 20px;
-  padding: 16px;
+  padding: 14px 16px;
 }
 
 @media (min-width: 640px) {
@@ -2350,11 +2351,11 @@ img.exercise-image,
   background: #16161B;
   border: 1px solid rgba(255, 255, 255, 0.07);
   border-radius: 16px;
-  padding: 14px;
+  padding: 12px 14px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
   transition: border-color 160ms ease, background-color 160ms ease, transform 140ms ease;
 }
 
@@ -2396,15 +2397,8 @@ img.exercise-image,
 }
 
 .smart-prop-count-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: rgba(255, 77, 0, 0.13);
-  border: 1px solid rgba(255, 77, 0, 0.28);
-  color: #FF7A40;
-  font-weight: 700;
+  color: #8E8E93;
+  font-weight: 600;
 }
 
 .smart-prop-date {
@@ -2436,24 +2430,39 @@ img.exercise-image,
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 36px;
-  padding: 7px 14px;
-  border-radius: 11px;
+  min-height: 44px;
+  padding: 7px 16px;
+  border-radius: 12px;
   background: #FF4D00;
   color: #FFFFFF;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 800;
   border: none;
   cursor: pointer;
   flex-shrink: 0;
   touch-action: manipulation;
-  box-shadow: 0 4px 14px rgba(255, 77, 0, 0.3);
   transition: background-color 150ms ease, transform 120ms ease, box-shadow 150ms ease;
 }
 
 .smart-prop-start-btn:hover {
   background: #FF621F;
-  box-shadow: 0 6px 18px rgba(255, 77, 0, 0.42);
+}
+
+/* === Etapa 0: fix-uri transversale (mobil) === */
+/* Toast "Update" din cloud.js: nu mai e strivit într-o coloană îngustă */
+#titan-cloud-toast {
+  width: max-content !important;
+  max-width: calc(100vw - 24px) !important;
+  top: calc(env(safe-area-inset-top, 0px) + 10px) !important;
+}
+/* Dashboard: fără badge tehnic „WASM • 3D SDF" (zgomot, nu informație pentru sală) */
+.twasm-chip-tag { display: none !important; }
+/* Zonă de atingere de ~44px pentru celulele Consistență (vizual rămân 22px) */
+.heatmap-cell-interactive { position: relative; }
+.heatmap-cell-interactive::after {
+  content: "";
+  position: absolute;
+  inset: -11px -2px;
 }
 
 .smart-prop-start-btn:active {
@@ -3693,6 +3702,9 @@ img.exercise-image,
               </section>
             </div>
 
+            <!-- Heatmap Dinamic (Consistență) — înaintea graficului de volum -->
+            ${buildHeatmapHTML()}
+
             <!-- Grafic Evoluție Volum -->
             <section class="card-clean p-5 sm:p-6">
               <div class="flex items-center justify-between mb-4">
@@ -3725,9 +3737,6 @@ img.exercise-image,
                   }).join("")}
                 </div>`}
             </section>
-
-            <!-- Heatmap Dinamic -->
-            ${buildHeatmapHTML()}
           </div>
         `;
       }
@@ -3943,10 +3952,10 @@ img.exercise-image,
 
                 <div class="flex items-center gap-2 shrink-0">
                   ${state.activeExercises.length > 0 ? `
-                    <button type="button" onclick="cancelActiveWorkout()" class="btn-secondary min-h-[40px] px-3 text-[#8E8E93] hover:text-red-400" title="Anulează sesiunea">
+                    <button type="button" onclick="cancelActiveWorkout()" class="btn-secondary min-h-[44px] min-w-[44px] px-3 text-[#8E8E93] hover:text-red-400" title="Anulează sesiunea" aria-label="Anulează sesiunea">
                       <i data-lucide="x" class="w-4 h-4"></i>
                     </button>` : ""}
-                  <button type="button" onclick="saveActiveWorkout()" class="btn-primary min-h-[40px] px-4 text-xs">
+                  <button type="button" onclick="saveActiveWorkout()" class="btn-primary min-h-[44px] px-4 text-xs">
                     <i data-lucide="check" class="w-4 h-4"></i>
                     Finalizează
                   </button>
@@ -3961,11 +3970,11 @@ img.exercise-image,
                   <span class="text-[10px] font-bold uppercase tracking-wider text-[#8E8E93] mr-1">Pauză:</span>
                   ${[60, 90, 120, 180].map((sec) => `
                     <button type="button" onclick="startRestTimer(${sec})"
-                      class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold tabular-nums transition cursor-pointer ${
+                      class="min-h-[40px] px-3 rounded-lg text-xs font-bold tabular-nums transition cursor-pointer ${
                         state.restTargetSeconds === sec && isRestActive ? "bg-[#FF4D00] text-white" : "bg-[#18181C] text-[#8E8E93] hover:text-white border border-white/[0.06]"
                       }">${sec}s</button>`).join("")}
                   <button type="button" onclick="toggleRestMute()"
-                    class="w-8 h-8 rounded-lg border flex items-center justify-center transition cursor-pointer ${
+                    class="w-10 h-10 rounded-lg border flex items-center justify-center transition cursor-pointer ${
                       state.isRestMuted ? "bg-[#18181C] text-red-400 border-red-500/30" : "bg-[#18181C] text-[#22C55E] border-[#22C55E]/30"
                     }" title="${state.isRestMuted ? "Activează sunetul" : "Oprește sunetul"}">
                     <i data-lucide="${state.isRestMuted ? "volume-x" : "volume-2"}" class="w-3.5 h-3.5"></i>
@@ -3976,36 +3985,31 @@ img.exercise-image,
 
             <!-- Șabloane 1-Click (Compacte) -->
             ${renderSmartProposedWorkoutsHTML()}
-            <details class="card-clean p-4 sm:p-5 group" ${state.activeExercises.length === 0 ? "open" : ""}>
-              <summary class="list-none flex items-center justify-between cursor-pointer select-none">
-                <span class="text-[11px] font-bold uppercase tracking-widest text-[#8E8E93] inline-flex items-center gap-1.5">
-                  <i data-lucide="zap" class="w-4 h-4 text-[#FF4D00]"></i>
-                  Șabloane Rapide (${WORKOUT_TEMPLATES.length})
+            <details class="card-clean px-4 py-3.5 sm:p-5 group">
+              <summary class="list-none flex items-center justify-between cursor-pointer select-none min-h-[28px]">
+                <span class="text-sm font-extrabold text-[#F5F5F7]">
+                  Șabloane (${WORKOUT_TEMPLATES.length})
                 </span>
                 <i data-lucide="chevron-down" class="w-4 h-4 text-[#8E8E93] transition-transform group-open:rotate-180"></i>
               </summary>
-              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 mt-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 mt-3">
                 ${WORKOUT_TEMPLATES.map((tpl) => `
                   <button type="button" onclick="loadTemplateIntoTracker('${tpl.id}')"
-                    class="p-3.5 rounded-xl bg-[#18181C] hover:bg-white/[0.08] border border-white/[0.06] text-left transition cursor-pointer flex flex-col justify-between">
-                    <div>
-                      <span class="text-[10px] font-bold uppercase text-[#FF4D00]">${escapeHtml(tpl.badge)}</span>
-                      <h4 class="text-xs font-bold text-[#F5F5F7] mt-1">${escapeHtml(tpl.name)}</h4>
+                    class="min-h-[52px] px-3.5 py-2.5 rounded-xl bg-[#18181C] hover:bg-white/[0.08] border border-white/[0.06] text-left transition cursor-pointer flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                      <span class="text-[10px] font-bold uppercase tracking-wide text-[#8E8E93] block">${escapeHtml(tpl.badge)}</span>
+                      <h4 class="text-[13px] font-bold text-[#F5F5F7] leading-snug">${escapeHtml(tpl.name)}</h4>
                     </div>
-                    <span class="text-[11px] text-[#8E8E93] mt-2">${tpl.exerciseIds.length} exerciții</span>
+                    <span class="text-[11px] text-[#8E8E93] tabular-nums shrink-0">${tpl.exerciseIds.length} ex.</span>
                   </button>`).join("")}
               </div>
             </details>
 
             <!-- Lista Exercițiilor Active (Carduri Aerisite cu Poza Mică + Tabel Minimalist SET | KG | REPS | ✓) -->
             ${state.activeExercises.length === 0 ? `
-              <section class="card-clean p-10 text-center space-y-4">
-                <i data-lucide="dumbbell" class="w-10 h-10 text-[#FF4D00] mx-auto"></i>
-                <div>
-                  <h3 class="text-lg font-bold text-[#F5F5F7]">Antrenamentul este gol</h3>
-                  <p class="text-xs text-[#8E8E93] mt-1">Încarcă un șablon rapid de mai sus sau adaugă exerciții din bibliotecă.</p>
-                </div>
-                <button type="button" onclick="openModal('picker')" class="btn-primary">
+              <section class="card-clean px-5 py-6 text-center space-y-3">
+                <h3 class="text-base font-bold text-[#F5F5F7]">Antrenamentul este gol</h3>
+                <button type="button" onclick="openModal('picker')" class="btn-primary min-h-[44px]">
                   <i data-lucide="plus" class="w-4 h-4"></i>
                   Adaugă un exercițiu
                 </button>
@@ -4027,13 +4031,13 @@ img.exercise-image,
                           </div>
                           <div class="min-w-0">
                             <span class="text-[10px] font-bold uppercase tracking-wider text-[#FF4D00] block truncate">${escapeHtml(ex.primaryMuscle)} • ${escapeHtml(ex.equipment)}</span>
-                            <h4 class="text-sm sm:text-base font-bold text-[#F5F5F7] leading-snug truncate">${escapeHtml(ex.name)}</h4>
+                            <h4 class="text-sm sm:text-base font-bold text-[#F5F5F7] leading-snug line-clamp-2">${escapeHtml(ex.name)}</h4>
                           </div>
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
                         ${renderWorkoutSwapButtonHTML(item.id, ex.id)}
                         <button type="button" onclick="removeWorkoutExercise('${item.id}')"
-                          class="w-9 h-9 rounded-xl bg-[#18181C] border border-white/[0.06] flex items-center justify-center text-[#8E8E93] hover:text-red-400 cursor-pointer shrink-0">
+                          class="w-10 h-10 rounded-xl bg-[#18181C] border border-white/[0.06] flex items-center justify-center text-[#8E8E93] hover:text-red-400 cursor-pointer shrink-0" aria-label="Șterge exercițiul">
                           <i data-lucide="trash-2" class="w-4 h-4"></i>
                         </button>
                         </div>
@@ -8236,18 +8240,7 @@ function renderSmartProposedWorkoutsHTML() {
                   <div class="smart-prop-title-wrap">
                     <h4 class="smart-prop-name">${esc(prop.name)}</h4>
                     <div class="smart-prop-meta-row">
-                      <span class="smart-prop-count-badge">
-                        <i data-lucide="dumbbell" style="width:11px;height:11px;stroke-width:2.1;"></i>
-                        ${prop.exercises.length} ${prop.exercises.length === 1 ? "exercițiu" : "exerciții"}
-                      </span>
-                      ${
-                        dateText
-                          ? `<span class="smart-prop-date">
-                               <i data-lucide="calendar" style="width:11px;height:11px;stroke-width:2;"></i>
-                               Ultima: ${esc(dateText)}
-                             </span>`
-                          : ""
-                      }
+                      <span class="smart-prop-count-badge">${prop.exercises.length} ${prop.exercises.length === 1 ? "exercițiu" : "exerciții"}${dateText ? ` · ${esc(dateText)}` : ""}</span>
                     </div>
                   </div>
                   <button
@@ -8279,15 +8272,9 @@ function renderSmartProposedWorkoutsHTML() {
     <details ${openAttr} class="smart-prop-section">
       <summary class="smart-prop-summary">
         <div class="smart-prop-summary-left">
-          <div class="smart-prop-icon-wrap">
-            <i data-lucide="sparkles" style="width:16px;height:16px;stroke-width:2;"></i>
-          </div>
           <div style="min-width:0;">
             <div class="smart-prop-heading">
-              Workout-uri Propuse din Antrenamentele Tale${proposals.length ? ` (${proposals.length})` : ""}
-            </div>
-            <div class="smart-prop-sub">
-              Generate automat din istoricul tău • Cele mai recente variante unice
+              Workout-uri Propuse${proposals.length ? ` (${proposals.length})` : ""}
             </div>
           </div>
         </div>
@@ -8349,7 +8336,8 @@ window.startSmartProposedWorkout = function (encodedSmartName) {
     };
   });
 
-  // Setăm numele sesiunii dacă există un câmp de nume în state
+  // Setăm numele sesiunii (câmpul real folosit de tracker + salvare este workoutTitle)
+  state.workoutTitle = proposal.name;
   if ("workoutName" in state) state.workoutName = proposal.name;
   if ("activeWorkoutName" in state) state.activeWorkoutName = proposal.name;
   if ("currentWorkoutName" in state) state.currentWorkoutName = proposal.name;
