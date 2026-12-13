@@ -352,12 +352,13 @@
       .tsui-journal-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-radius: 18px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
       .tsui-journal-main { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 6px; }
       .tsui-journal-title-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
-      .tsui-journal-title { font-size: 14px; font-weight: 800; color: #F5F5F7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .tsui-journal-title { font-size: 14px; font-weight: 800; color: #F5F5F7; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+      .tsui-journal-more { min-height: 44px; border-radius: 14px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); color: #F5F5F7; font-size: 13px; font-weight: 700; cursor: pointer; }
       .tsui-journal-date { font-size: 11px; font-weight: 600; color: #8E8E93; flex-shrink: 0; font-variant-numeric: tabular-nums; }
       .tsui-journal-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; font-size: 11.5px; color: #A1A1AA; font-variant-numeric: tabular-nums; }
       .tsui-journal-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 8px; background: rgba(var(--tp-accent-rgb, 255, 77, 0), 0.14); color: var(--tp-accent-soft, #FF7A40); font-weight: 700; font-size: 11px; }
       .tsui-journal-actions { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
-      .tsui-j-icon-btn { width: 32px; height: 32px; border-radius: 10px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.08); color: #A1A1AA; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; cursor: pointer; }
+      .tsui-j-icon-btn { width: 40px; height: 40px; border-radius: 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.08); color: #A1A1AA; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; cursor: pointer; }
       .tsui-journal-chevron { font-size: 18px; font-weight: 700; color: #71717A; padding-left: 2px; }
 
       .tsui-duel-dual { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 320px; margin: 4px auto 8px; }
@@ -697,13 +698,12 @@
         card.className = "tsui-journal-card";
         card.innerHTML = `
           <div class="tsui-journal-main">
-            <div class="tsui-journal-title-row"><span class="tsui-journal-title">${esc(title)}</span><span class="tsui-journal-date">${esc(formatShortRoDate(w.date))}</span></div>
-            <div class="tsui-journal-meta"><span class="tsui-journal-pill">⏱ ${esc(formatDurationCompact(w.durationSeconds))}</span><span><strong>${Math.round(vol).toLocaleString("ro-RO")}</strong> kg</span><span>•</span><span>${setsCount} serii</span><span>•</span><span>${exs.length} ex.</span></div>
+            <span class="tsui-journal-title">${esc(title)}</span>
+            <div class="tsui-journal-meta"><span>${esc(formatShortRoDate(w.date))}</span><span>·</span><span>${esc(formatDurationCompact(w.durationSeconds))}</span><span>·</span><span><strong>${Math.round(vol).toLocaleString("ro-RO")}</strong> kg</span><span>·</span><span>${setsCount} serii</span></div>
           </div>
           <div class="tsui-journal-actions">
-            ${typeof window.openVictoryScreen === "function" ? `<button type="button" class="tsui-j-icon-btn" data-act="share" title="Card Victorie">📸</button>` : ""}
-            <button type="button" class="tsui-j-icon-btn" data-act="delete" title="Șterge">🗑</button>
-            <span class="tsui-journal-chevron">›</span>
+            ${typeof window.openVictoryScreen === "function" ? `<button type="button" class="tsui-j-icon-btn" data-act="share" title="Card Victorie" aria-label="Card Victorie">📸</button>` : ""}
+            <button type="button" class="tsui-j-icon-btn" data-act="delete" title="Șterge" aria-label="Șterge antrenamentul">🗑</button>
           </div>
         `;
         card.onclick = (e) => {
@@ -719,6 +719,18 @@
         };
         listEl.appendChild(card);
       });
+      // Primele 10 vizibile; restul la cerere (lista crește la nesfârșit)
+      const LIMIT = 10;
+      const cardsAll = Array.from(listEl.children);
+      if (cardsAll.length > LIMIT) {
+        cardsAll.slice(LIMIT).forEach((c) => { c.style.display = "none"; });
+        const more = document.createElement("button");
+        more.type = "button";
+        more.className = "tsui-journal-more";
+        more.textContent = `Arată toate (${cardsAll.length})`;
+        more.onclick = () => { cardsAll.forEach((c) => { c.style.display = ""; }); more.remove(); };
+        listEl.appendChild(more);
+      }
       oldList.replaceWith(listEl);
     }
   }
