@@ -6,6 +6,7 @@
  */
 (function () {
   "use strict";
+  if (/[?&]nomotion(=|&|$)/.test(location.search)) return; // diagnostic: adaugă ?nomotion=1 la adresă
 
   // 1) Tab enter -------------------------------------------------------------
   function patchSetActiveTab() {
@@ -14,7 +15,8 @@
     const wrapped = function (tabId) {
       const changed = !(typeof state !== "undefined" && state && state.activeTab === tabId);
       const r = orig.apply(this, arguments);
-      if (changed) {
+      const cloudSwipe = /tc-swipe/.test(document.documentElement.className); // swipe-ul din cloud.js are animația lui
+      if (changed && !cloudSwipe) {
         const main = document.querySelector("main");
         if (main) {
           main.classList.remove("tab-enter");
@@ -49,6 +51,7 @@
     if (hasRoot && !rootOpen) root.firstElementChild.classList.add("m-enter");
     if (hasRoot) addGrabber(root.firstElementChild); // și după re-randări ale modalului
     rootOpen = hasRoot;
+    if (window.__motionModalWatch) window.__motionModalWatch();
     document.querySelectorAll(".swap-modal-backdrop:not([data-m-seen])").forEach((b) => {
       b.setAttribute("data-m-seen", "1");
       b.classList.add("m-enter");
@@ -65,7 +68,7 @@
 
   const interactive = (el) => el.closest("button, a, input, select, textarea, label, canvas, [role='button']");
 
-  document.addEventListener("touchstart", (e) => {
+  function onTouchStart(e) {
     if (e.touches.length !== 1) return;
     const backdrop = e.target.closest && e.target.closest(BACKDROP);
     if (!backdrop) return;
@@ -76,9 +79,9 @@
     const rect = panel.getBoundingClientRect();
     if (!onGrabber && (interactive(e.target) || t.clientY - rect.top > ZONE)) return;
     g = { backdrop, panel, y0: t.clientY, x0: t.clientX, dy: 0, t0: e.timeStamp, last: e.timeStamp, lastY: t.clientY, vel: 0, on: false };
-  }, { passive: true });
+  }
 
-  document.addEventListener("touchmove", (e) => {
+  function onTouchMove(e) {
     if (!g) return;
     const t = e.touches[0];
     const dy = t.clientY - g.y0;
@@ -95,7 +98,7 @@
     g.last = e.timeStamp; g.lastY = t.clientY;
     g.panel.style.transform = `translateY(${g.dy}px)`;
     g.backdrop.style.opacity = String(Math.max(0.35, 1 - Math.max(g.dy, 0) / 420));
-  }, { passive: false });
+  }
 
   function finish() {
     if (!g) return;
@@ -119,6 +122,25 @@
       setTimeout(() => { panel.style.transition = ""; backdrop.style.transition = ""; }, 280);
     }
   }
-  document.addEventListener("touchend", finish, { passive: true });
-  document.addEventListener("touchcancel", finish, { passive: true });
+
+  // Ascultătorii există DOAR cât e un modal deschis: pe restul aplicației scroll-ul/swipe-ul rămân neatinse
+  let bound = false;
+  function bindTouch() {
+    if (bound) return; bound = true;
+    document.addEventListener("touchstart", onTouchStart, { passive: true });
+    document.addEventListener("touchmove", onTouchMove, { passive: false });
+    document.addEventListener("touchend", finish, { passive: true });
+    document.addEventListener("touchcancel", finish, { passive: true });
+  }
+  function unbindTouch() {
+    if (!bound) return; bound = false; g = null;
+    document.removeEventListener("touchstart", onTouchStart);
+    document.removeEventListener("touchmove", onTouchMove);
+    document.removeEventListener("touchend", finish);
+    document.removeEventListener("touchcancel", finish);
+  }
+  window.__motionModalWatch = function () {
+    const open = !!(document.querySelector("#modal-root > div") || document.querySelector(".swap-modal-backdrop"));
+    open ? bindTouch() : unbindTouch();
+  };
 })();

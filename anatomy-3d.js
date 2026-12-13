@@ -6,6 +6,7 @@
  */
 (function () {
   "use strict";
+  if (/[?&]no3d(=|&|$)/.test(location.search)) return; // diagnostic: adaugă ?no3d=1 la adresă
 
   const THREE_URL = "https://cdn.jsdelivr.net/npm/three@0.160.0/+esm";
   const LOADER_URL = "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js/+esm";
@@ -43,16 +44,9 @@
     if (loading) return loading;
     loading = (async () => {
       try {
-        const probe = document.createElement("canvas");
-        if (!(probe.getContext("webgl2") || probe.getContext("webgl"))) throw new Error("no webgl");
         const [three, loaderMod] = await Promise.all([import(THREE_URL), import(LOADER_URL)]);
         T = three;
         const gltf = await new Promise((res, rej) => new loaderMod.GLTFLoader().load(MODEL_URL, res, undefined, rej));
-
-        const renderer = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-        renderer.outputColorSpace = T.SRGBColorSpace;
-        renderer.domElement.style.touchAction = "pan-y";
 
         const scene = new T.Scene();
         const camera = new T.PerspectiveCamera(28, 1, 0.1, 50);
@@ -80,9 +74,8 @@
         pivot.add(model);
         scene.add(pivot);
 
-        st = { renderer, scene, camera, pivot, meshes, rotY: 0, targetY: 0, host: null, raf: 0,
+        st = { renderer: null, scene, camera, pivot, meshes, rotY: 0, targetY: 0, host: null, raf: 0,
                active: null, drag: null, ro: null };
-        bindPointer(st);
         return st;
       } catch (e) {
         failed = true;
@@ -91,6 +84,39 @@
       }
     })();
     return loading;
+  }
+
+  // Contextul WebGL există doar cât scannerul e vizibil (iOS limitează contextele active)
+  function ensureRenderer(s) {
+    if (s.renderer) return;
+    const r = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "default" });
+    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    r.outputColorSpace = T.SRGBColorSpace;
+    r.domElement.style.touchAction = "pan-y";
+    s.renderer = r;
+    bindPointer(s);
+  }
+
+  let teardownTimer = 0;
+  function cancelTeardown() { if (teardownTimer) { clearTimeout(teardownTimer); teardownTimer = 0; } }
+  function scheduleTeardown() {
+    if (teardownTimer || !st || !st.renderer) return;
+    teardownTimer = setTimeout(() => {
+      teardownTimer = 0;
+      const s = st;
+      if (!s || !s.renderer) return;
+      const card = document.querySelector(".anatomy-card");
+      if (card && card.getClientRects().length > 0 && s.host && s.host.isConnected) return; // încă vizibil
+      if (s.raf) { cancelAnimationFrame(s.raf); s.raf = 0; }
+      if (s.ro) { s.ro.disconnect(); s.ro = null; }
+      const r = s.renderer;
+      s.renderer = null; s.host = null;
+      try { r.domElement.remove(); r.dispose(); r.forceContextLoss(); } catch (_) {}
+      // cardul revine la scannerul 2D; se remontează când redevine vizibil
+      const c = document.querySelector(".anatomy-card");
+      if (c) { const h = c.querySelector(".anatomy-3d-host"); if (h) h.remove(); c.classList.remove("anatomy-3d-on"); c.__a3dWatch = false; }
+      schedule();
+    }, 1500);
   }
 
   function bindPointer(s) {
@@ -167,7 +193,7 @@
     s.last = performance.now();
     const tick = (now) => {
       s.raf = 0;
-      if (!s.host || !s.host.isConnected) return;
+      if (!s.renderer || !s.host || !s.host.isConnected) return;
       const dt = Math.min(Math.max((now - s.last) / 1000, 0.001), 0.5);
       s.last = now;
       const diff = s.targetY - s.rotY;
@@ -211,7 +237,7 @@
   }
 
   function fit(s) {
-    if (!s.host) return;
+    if (!s.host || !s.renderer) return;
     const w = s.host.clientWidth || 320;
     const h = s.host.clientHeight || 320;
     s.renderer.setSize(w, h, false);
@@ -239,7 +265,10 @@
     const s = await init();
     if (!s || !host.isConnected) { if (!s) host.remove(); return; }
 
-    if (s.host && s.host !== host && s.ro) s.ro.disconnect();
+    cancelTeardown();
+    try { ensureRenderer(s); }
+    catch (e) { failed = true; host.remove(); console.warn("[anatomy-3d] WebGL indisponibil, rămâne scannerul 2D"); return; }
+    if (s.ro) s.ro.disconnect();
     s.host = host;
     host.insertBefore(s.renderer.domElement, host.firstChild);
     s.ro = new ResizeObserver(() => fit(s));
@@ -255,13 +284,25 @@
     pending = 0;
     if (failed) return;
     const card = document.querySelector(".anatomy-card");
-    if (!card) return;
+    if (!card) { scheduleTeardown(); return; }
     if (card.querySelector(".anatomy-3d-host")) {
       // re-randare parțială (mod/selecție schimbate): doar actualizează culorile
-      if (st && st.host && card.contains(st.host)) { applyColors(st, card); setTargetFromView(st); wake(st); }
+      if (st && st.renderer && st.host && card.contains(st.host)) {
+        const sig = Array.from(card.querySelectorAll(".anatomy-muscle-zone[data-muscle]")).map((z) => z.getAttribute("class")).join("|") + (window.__anatomyMobileView || "");
+        if (sig !== st.sig) { st.sig = sig; applyColors(st, card); setTargetFromView(st); wake(st); }
+      }
       return;
     }
-    mount(card);
+    if (card.getClientRects().length === 0) scheduleTeardown(); // ascuns (ex. Dashboard „Esențial")
+    // se încarcă/montează abia când cardul e vizibil și aproape de ecran
+    if (card.__a3dWatch) return;
+    card.__a3dWatch = true;
+    if (!("IntersectionObserver" in window)) { mount(card); return; }
+    const io = new IntersectionObserver((es) => {
+      if (!card.isConnected) { io.disconnect(); return; }
+      if (es.some((e) => e.isIntersecting) && card.getClientRects().length > 0) { io.disconnect(); mount(card); }
+    }, { rootMargin: "300px" });
+    io.observe(card);
   }
   function schedule() { if (!pending) pending = requestAnimationFrame(scan); }
 
@@ -272,6 +313,6 @@
   const origView = window.setAnatomyMobileView;
   window.setAnatomyMobileView = function (view) {
     if (typeof origView === "function") origView.apply(this, arguments);
-    if (st && st.host) { setTargetFromView(st); wake(st); }
+    if (st && st.renderer && st.host) { setTargetFromView(st); wake(st); }
   };
 })();
