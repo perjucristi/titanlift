@@ -1,0 +1,277 @@
+/* TITANLIFT — Scanner Anatomic 3D (Three.js + models/body.glb)
+ * Strat peste scannerul 2D existent: dacă modelul sau WebGL nu se încarcă,
+ * scannerul SVG rămâne neatins și funcțional (fallback automat).
+ * Culorile vin din zonele SVG (.anatomy-muscle-zone), deci nivelurile 1RM,
+ * modul Recuperare și grupa activă rămân controlate de index.html.
+ */
+(function () {
+  "use strict";
+
+  const THREE_URL = "https://cdn.jsdelivr.net/npm/three@0.160.0/+esm";
+  const LOADER_URL = "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js/+esm";
+  const MODEL_URL = "./models/body.glb";
+  // numele obiectelor din GLB (Brate = Brațe) -> cheile folosite de aplicație
+  const GROUPS = { Piept: "Piept", Spate: "Spate", Picioare: "Picioare", Umeri: "Umeri", Brate: "Brațe" };
+  const BASE_COLOR = "#16161b";
+  const DEFAULT_FILL = "#2A3347";
+
+  let T = null;            // modulul three
+  let st = null;           // starea persistentă (renderer, scenă, model)
+  let loading = null;      // promisiunea de inițializare
+  let failed = false;
+
+  function injectCSS() {
+    if (document.getElementById("anatomy-3d-css")) return;
+    const s = document.createElement("style");
+    s.id = "anatomy-3d-css";
+    s.textContent = `
+      .anatomy-3d-host{position:relative;width:100%;height:min(62vw,360px);min-height:300px;touch-action:pan-y;
+        border-radius:14px;overflow:hidden;background:#050507;display:none}
+      .anatomy-card.anatomy-3d-on .anatomy-3d-host{display:block}
+      .anatomy-card.anatomy-3d-on .anatomy-figure-wrap{display:none!important}
+      .anatomy-3d-host canvas{display:block;width:100%;height:100%;outline:none}
+      .anatomy-3d-hint{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:11px;
+        color:#8E8E93;pointer-events:none;letter-spacing:.02em}
+      @media (min-width:700px){.anatomy-3d-host{height:420px}}
+    `;
+    document.head.appendChild(s);
+  }
+
+  async function init() {
+    if (st) return st;
+    if (failed) return null;
+    if (loading) return loading;
+    loading = (async () => {
+      try {
+        const probe = document.createElement("canvas");
+        if (!(probe.getContext("webgl2") || probe.getContext("webgl"))) throw new Error("no webgl");
+        const [three, loaderMod] = await Promise.all([import(THREE_URL), import(LOADER_URL)]);
+        T = three;
+        const gltf = await new Promise((res, rej) => new loaderMod.GLTFLoader().load(MODEL_URL, res, undefined, rej));
+
+        const renderer = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.outputColorSpace = T.SRGBColorSpace;
+        renderer.domElement.style.touchAction = "pan-y";
+
+        const scene = new T.Scene();
+        const camera = new T.PerspectiveCamera(28, 1, 0.1, 50);
+        camera.position.set(0, 0.95, 4.6);
+        camera.lookAt(0, 0.9, 0);
+
+        scene.add(new T.HemisphereLight(0xdfe6ff, 0x15151a, 1.05));
+        const key = new T.DirectionalLight(0xffffff, 2.2); key.position.set(2.5, 4, 4); scene.add(key);
+        const rim = new T.DirectionalLight(0xff6a2a, 1.1); rim.position.set(-3, 2, -3); scene.add(rim);
+
+        const pivot = new T.Group();
+        const model = gltf.scene;
+        const meshes = {};
+        model.traverse((o) => {
+          if (!o.isMesh) return;
+          const key = Object.keys(GROUPS).find((k) => o.name === k || o.name.startsWith(k));
+          o.material = new T.MeshStandardMaterial({
+            color: new T.Color(key ? DEFAULT_FILL : BASE_COLOR),
+            roughness: key ? 0.5 : 0.85,
+            metalness: key ? 0.15 : 0.05,
+            emissive: new T.Color(0x000000),
+          });
+          if (key) { o.userData.group = GROUPS[key]; meshes[GROUPS[key]] = o; }
+        });
+        pivot.add(model);
+        scene.add(pivot);
+
+        st = { renderer, scene, camera, pivot, meshes, rotY: 0, targetY: 0, host: null, raf: 0,
+               active: null, drag: null, ro: null };
+        bindPointer(st);
+        return st;
+      } catch (e) {
+        failed = true;
+        console.warn("[anatomy-3d] indisponibil, rămâne scannerul 2D:", e && e.message);
+        return null;
+      }
+    })();
+    return loading;
+  }
+
+  function bindPointer(s) {
+    const el = s.renderer.domElement;
+    const ray = new T.Raycaster();
+    const ndc = new T.Vector2();
+
+    el.addEventListener("pointerdown", (e) => {
+      s.drag = { x: e.clientX, y: e.clientY, lastX: e.clientX, moved: 0, id: e.pointerId, rot: false };
+    });
+    el.addEventListener("pointermove", (e) => {
+      const d = s.drag;
+      if (!d || e.pointerId !== d.id) return;
+      const dx = e.clientX - d.lastX;
+      d.moved += Math.abs(dx) + Math.abs(e.clientY - d.y) * 0; // doar orizontal contează
+      if (Math.abs(e.clientX - d.x) > 6 && !d.rot) { d.rot = true; try { el.setPointerCapture(e.pointerId); } catch (_) {} }
+      if (d.rot) {
+        s.rotY += dx * 0.012;
+        s.targetY = s.rotY;
+        d.lastX = e.clientX;
+        wake(s);
+      }
+    });
+    const end = (e) => {
+      const d = s.drag;
+      s.drag = null;
+      if (!d) return;
+      if (!d.rot && e.type === "pointerup") pick(e);
+      else if (d.rot) snapToView(s);
+    };
+    el.addEventListener("pointerup", end);
+    el.addEventListener("pointercancel", () => { s.drag = null; });
+
+    function pick(e) {
+      const r = el.getBoundingClientRect();
+      ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+      ray.setFromCamera(ndc, s.camera);
+      const hits = ray.intersectObjects(Object.values(s.meshes), false);
+      const g = hits[0] && hits[0].object.userData.group;
+      if (g && typeof window.selectAnatomyMuscleTap === "function") window.selectAnatomyMuscleTap(g);
+    }
+  }
+
+  // după drag, se așază pe cea mai apropiată vedere (față / spate)
+  function snapToView(s) {
+    const turn = Math.PI * 2;
+    const base = Math.round(s.rotY / Math.PI) * Math.PI;
+    s.targetY = base;
+    window.__anatomyMobileView = Math.abs(((base % turn) + turn) % turn - Math.PI) < 0.01 ? "back" : "front";
+    syncViewButtons();
+    wake(s);
+  }
+
+  function syncViewButtons() {
+    const f = document.getElementById("anatomy-btn-front");
+    const b = document.getElementById("anatomy-btn-back");
+    if (f && b) {
+      f.classList.toggle("active", window.__anatomyMobileView !== "back");
+      b.classList.toggle("active", window.__anatomyMobileView === "back");
+    }
+  }
+
+  function viewAngle() { return window.__anatomyMobileView === "back" ? Math.PI : 0; }
+
+  function setTargetFromView(s) {
+    // alege cea mai apropiată reprezentare a unghiului (evită rotații complete)
+    const want = viewAngle();
+    const k = Math.round((s.rotY - want) / (Math.PI * 2));
+    s.targetY = want + k * Math.PI * 2;
+  }
+
+  function wake(s) {
+    if (s.raf) return;
+    s.last = performance.now();
+    const tick = (now) => {
+      s.raf = 0;
+      if (!s.host || !s.host.isConnected) return;
+      const dt = Math.min(Math.max((now - s.last) / 1000, 0.001), 0.5);
+      s.last = now;
+      const diff = s.targetY - s.rotY;
+      const dragging = s.drag && s.drag.rot;
+      if (!dragging) {
+        if (Math.abs(diff) > 0.002) s.rotY += diff * (1 - Math.exp(-dt * 14));
+        else s.rotY = s.targetY;
+      }
+      s.pivot.rotation.y = s.rotY;
+      s.renderer.render(s.scene, s.camera);
+      if (dragging || Math.abs(s.targetY - s.rotY) > 0.002) s.raf = requestAnimationFrame(tick);
+    };
+    s.raf = requestAnimationFrame(tick);
+  }
+
+  function readColors(card) {
+    const out = {};
+    let active = null;
+    card.querySelectorAll(".anatomy-muscle-zone[data-muscle]").forEach((z) => {
+      const name = z.getAttribute("data-muscle");
+      if (out[name]) return;
+      const p = z.querySelector("path");
+      let c = p ? getComputedStyle(p).fill : "";
+      if (!c || c === "none") c = DEFAULT_FILL;
+      out[name] = c;
+      if (z.classList.contains("is-active")) active = name;
+    });
+    return { colors: out, active };
+  }
+
+  function applyColors(s, card) {
+    const { colors, active } = readColors(card);
+    Object.entries(s.meshes).forEach(([name, mesh]) => {
+      const col = new T.Color(colors[name] || DEFAULT_FILL);
+      mesh.material.color.copy(col);
+      const isAct = name === active;
+      mesh.material.emissive.copy(col).multiplyScalar(isAct ? 0.55 : 0.12);
+      mesh.material.roughness = isAct ? 0.35 : 0.5;
+    });
+    s.active = active;
+  }
+
+  function fit(s) {
+    if (!s.host) return;
+    const w = s.host.clientWidth || 320;
+    const h = s.host.clientHeight || 320;
+    s.renderer.setSize(w, h, false);
+    s.camera.aspect = w / h;
+    // păstrează tot corpul în cadru și pe ecrane înguste
+    const fov = (s.camera.fov * Math.PI) / 180;
+    const needH = 1.86 / (2 * Math.tan(fov / 2));
+    const needW = 1.05 / (2 * Math.tan(fov / 2) * s.camera.aspect);
+    s.camera.position.z = Math.max(needH, needW);
+    s.camera.updateProjectionMatrix();
+    wake(s);
+  }
+
+  async function mount(card) {
+    const stage = card.querySelector(".anatomy-stage");
+    if (!stage || card.querySelector(".anatomy-3d-host")) return;
+    injectCSS();
+    const host = document.createElement("div");
+    host.className = "anatomy-3d-host";
+    host.setAttribute("role", "img");
+    host.setAttribute("aria-label", "Model anatomic 3D. Atinge o grupă musculară, trage ca să rotești.");
+    host.innerHTML = '<div class="anatomy-3d-hint">Trage ca să rotești • atinge un mușchi</div>';
+    stage.parentNode.insertBefore(host, stage);
+
+    const s = await init();
+    if (!s || !host.isConnected) { if (!s) host.remove(); return; }
+
+    if (s.host && s.host !== host && s.ro) s.ro.disconnect();
+    s.host = host;
+    host.insertBefore(s.renderer.domElement, host.firstChild);
+    s.ro = new ResizeObserver(() => fit(s));
+    s.ro.observe(host);
+    card.classList.add("anatomy-3d-on");
+    applyColors(s, card);
+    setTargetFromView(s);
+    fit(s);
+  }
+
+  let pending = 0;
+  function scan() {
+    pending = 0;
+    if (failed) return;
+    const card = document.querySelector(".anatomy-card");
+    if (!card) return;
+    if (card.querySelector(".anatomy-3d-host")) {
+      // re-randare parțială (mod/selecție schimbate): doar actualizează culorile
+      if (st && st.host && card.contains(st.host)) { applyColors(st, card); setTargetFromView(st); wake(st); }
+      return;
+    }
+    mount(card);
+  }
+  function schedule() { if (!pending) pending = requestAnimationFrame(scan); }
+
+  new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true });
+  schedule();
+
+  // Butoanele Față/Spate rotesc modelul 3D, păstrând comportamentul existent
+  const origView = window.setAnatomyMobileView;
+  window.setAnatomyMobileView = function (view) {
+    if (typeof origView === "function") origView.apply(this, arguments);
+    if (st && st.host) { setTargetFromView(st); wake(st); }
+  };
+})();
