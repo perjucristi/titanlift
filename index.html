@@ -2498,8 +2498,14 @@ img.exercise-image,
   .exercises-grid > .exercise-card > div:first-child > div:nth-child(2) {
     grid-column: 2; grid-row: 1; padding: 0 !important; min-width: 0;
   }
-  .exercises-grid > .exercise-card > div:first-child > div:nth-child(2) > div:first-child > span:nth-child(2),
-  .exercises-grid > .exercise-card > div:first-child > div:nth-child(2) > p { display: none; }
+  .exercises-grid > .exercise-card > div:first-child > div:nth-child(2) > div:first-child > span:nth-child(2) { display: none; }
+  /* miniatura = buton clar către demonstrația 3D (aparat/bară/cablu) */
+  .exercises-grid > .exercise-card > div:first-child > div:first-child { position: relative; }
+  .exercises-grid > .exercise-card > div:first-child > div:first-child::after {
+    content: "3D"; position: absolute; right: 4px; bottom: 4px; z-index: 5; pointer-events: none;
+    font: 800 9px/1 "Plus Jakarta Sans", "Jakarta Fallback", system-ui, sans-serif; letter-spacing: .06em; color: #fff;
+    background: #FF4D00; padding: 3px 5px; border-radius: 6px;
+  }
   .exercises-grid > .exercise-card > div:last-child {
     grid-column: 3; grid-row: 1; padding: 0 !important;
   }
@@ -2508,6 +2514,18 @@ img.exercise-image,
     min-height: 44px !important; padding: 0 14px !important; white-space: nowrap;
   }
 }
+
+/* Cât e o fereastră deschisă, pastila „Conectare Cloud" nu mai acoperă conținutul */
+body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
+/* Tracker: miniatura exercițiului deschide demonstrația 3D */
+.w-12.h-12:has(> .tev-stage) { position: relative; }
+.w-12.h-12:has(> .tev-stage)::after {
+  content: "3D"; position: absolute; right: 2px; bottom: 2px; z-index: 5; pointer-events: none;
+  font: 800 8px/1 "Plus Jakarta Sans", "Jakarta Fallback", system-ui, sans-serif; color: #fff;
+  background: #FF4D00; padding: 2px 4px; border-radius: 5px;
+}
+/* Elementele cu onclick răspund imediat la tap (fără așteptarea dublu-tap) */
+[onclick] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 
 /* Dashboard: fără badge tehnic „WASM • 3D SDF" (zgomot, nu informație pentru sală) */
 .twasm-chip-tag { display: none !important; }
@@ -4423,7 +4441,7 @@ img.exercise-image,
                           <span class="text-[10px] font-semibold uppercase px-2 py-0.5 rounded bg-white/[0.06] text-[#8E8E93]">${ex.isCompound ? "Compus" : "Izolare"}</span>
                         </div>
                         <h3 onclick="openExerciseDetail('${ex.id}')" class="text-xs sm:text-sm font-bold text-[#F5F5F7] leading-snug line-clamp-2 cursor-pointer">${escapeHtml(ex.name)}</h3>
-                        <p class="text-[11px] text-[#8E8E93] truncate">${escapeHtml(ex.subGroup || ex.primaryMuscle)}</p>
+                        <p class="text-[11px] text-[#8E8E93] truncate">${escapeHtml(ex.equipment || ex.subGroup || ex.primaryMuscle)}</p>
                         ${renderExerciseCardBestSetBadgeHTML(ex.id || ex.name)}
                       </div>
                     </div>

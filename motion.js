@@ -58,7 +58,14 @@
     });
     document.querySelectorAll(".swap-modal-backdrop").forEach(addGrabber);
   }
-  new MutationObserver(onMutations).observe(document.documentElement, { childList: true, subtree: true });
+  // IMPORTANT: NU modifica DOM-ul sincron în callback. Tailwind CDN își procesează clasele (inset-0, backdrop-blur…)
+  // tot pe MutationObserver; dacă scriem în DOM înaintea lui, ferestrele rămân fără stil și apar sub pagină.
+  // Amânăm la următorul frame (tot înainte de paint), coalescat.
+  let mRaf = 0;
+  new MutationObserver(() => {
+    if (mRaf) return;
+    mRaf = requestAnimationFrame(() => { mRaf = 0; onMutations(); });
+  }).observe(document.documentElement, { childList: true, subtree: true });
 
   // 3) Swipe-down to dismiss -------------------------------------------------
   const ZONE = 72;            // px de sus ai panoului unde începe gestul

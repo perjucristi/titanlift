@@ -8,7 +8,7 @@
 // - Fix poziție badge 3D pe cardurile din Bibliotecă (zero suprapunere cu PR).
 // ============================================================================
 (() => {
-  const THREE_CDN = "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+  const THREE_CDN = "https://cdn.jsdelivr.net/npm/three@0.160.0/+esm"; // aceeași instanță ca în anatomy-3d.js (o singură descărcare, o singură copie în memorie)
   let threePromise = null;
   let THREE_REF = null;
   let activeDetail3D = null;
@@ -160,6 +160,7 @@
     try {
       if (activeDetail3D.envRT) activeDetail3D.envRT.dispose();
       activeDetail3D.renderer.dispose();
+      activeDetail3D.renderer.forceContextLoss && activeDetail3D.renderer.forceContextLoss(); // iOS limitează contextele WebGL active
     } catch {}
     activeDetail3D = null;
   }
@@ -241,8 +242,11 @@
     camera.position.set(0, 1.48, 4.75);
     camera.lookAt(0, 1.04, 0);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "default" });
+    } catch (err) { return false; } // fără WebGL liber -> fallback automat la Atlas 2D
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
     renderer.setSize(w, h);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.24;
@@ -1466,7 +1470,7 @@
               <button type="button" class="tev-cam-pill" data-tev-cam="back">Spate</button>
             </div>
           `;
-          mountReal3DExerciseStudio(wrap, spec).then((ok) => {
+          mountReal3DExerciseStudio(wrap, spec).catch(() => false).then((ok) => {
             if (!ok && wrap.isConnected && mode === "3d") { mode = "2d"; renderDetail(); }
           });
         }
