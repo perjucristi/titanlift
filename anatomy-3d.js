@@ -1,4 +1,4 @@
-/* TITANLIFT — Scanner Anatomic 3D (Three.js + models/body.glb)
+/* TITANLIFT — Scanner Anatomic 3D (Three.js + corp atletic procedural din body-builder.js)
  * Strat peste scannerul 2D existent: dacă modelul sau WebGL nu se încarcă,
  * scannerul SVG rămâne neatins și funcțional (fallback automat).
  * Culorile vin din zonele SVG (.anatomy-muscle-zone), deci nivelurile 1RM,
@@ -9,10 +9,17 @@
   if (/[?&]no3d(=|&|$)/.test(location.search)) return; // diagnostic: adaugă ?no3d=1 la adresă
 
   const THREE_URL = "https://cdn.jsdelivr.net/npm/three@0.160.0/+esm";
-  const LOADER_URL = "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js/+esm";
-  const MODEL_URL = "./models/body.glb";
-  // numele obiectelor din GLB (Brate = Brațe) -> cheile folosite de aplicație
-  const GROUPS = { Piept: "Piept", Spate: "Spate", Picioare: "Picioare", Umeri: "Umeri", Brate: "Brațe" };
+  const BODY_URL = "./body-builder.js";
+  // zonele anatomice din constructorul de corp -> cele 7 grupe din aplicație
+  const ZONE_GROUP = {
+    chest_upper: "Piept", chest_mid: "Piept", chest_lower: "Piept",
+    abs: "Abdomen", obliques: "Abdomen",
+    traps_upper: "Spate", traps_front: "Spate", traps_mid: "Spate", lats: "Spate", lower_back: "Spate",
+    delt_front: "Umeri", delt_side: "Umeri", delt_side_back: "Umeri", delt_rear: "Umeri",
+    biceps: "Biceps", forearms_front: "Biceps", triceps: "Triceps", forearms_back: "Triceps",
+    glutes: "Picioare", quads: "Picioare", hamstrings: "Picioare", adductors: "Picioare", calves: "Picioare", calves_front: "Picioare"
+  };
+  const GROUP_NAMES = ["Piept", "Spate", "Picioare", "Umeri", "Biceps", "Triceps", "Abdomen"];
   const BASE_COLOR = "#16161b";
   const DEFAULT_FILL = "#2A3347";
 
@@ -44,9 +51,8 @@
     if (loading) return loading;
     loading = (async () => {
       try {
-        const [three, loaderMod] = await Promise.all([import(THREE_URL), import(LOADER_URL)]);
+        const [three, bodyMod] = await Promise.all([import(THREE_URL), import(BODY_URL)]);
         T = three;
-        const gltf = await new Promise((res, rej) => new loaderMod.GLTFLoader().load(MODEL_URL, res, undefined, rej));
 
         const scene = new T.Scene();
         const camera = new T.PerspectiveCamera(28, 1, 0.1, 50);
@@ -57,24 +63,32 @@
         const key = new T.DirectionalLight(0xffffff, 2.2); key.position.set(2.5, 4, 4); scene.add(key);
         const rim = new T.DirectionalLight(0xff6a2a, 1.1); rim.position.set(-3, 2, -3); scene.add(rim);
 
-        const pivot = new T.Group();
-        const model = gltf.scene;
-        const meshes = {};
-        model.traverse((o) => {
-          if (!o.isMesh) return;
-          const key = Object.keys(GROUPS).find((k) => o.name === k || o.name.startsWith(k));
-          o.material = new T.MeshStandardMaterial({
-            color: new T.Color(key ? DEFAULT_FILL : BASE_COLOR),
-            roughness: key ? 0.5 : 0.85,
-            metalness: key ? 0.15 : 0.05,
-            emissive: new T.Color(0x000000),
-          });
-          if (key) { o.userData.group = GROUPS[key]; meshes[GROUPS[key]] = o; }
+        const mats = {};
+        GROUP_NAMES.forEach((g) => {
+          mats[g] = new T.MeshStandardMaterial({ color: new T.Color(DEFAULT_FILL), roughness: 0.5, metalness: 0.15, emissive: new T.Color(0x000000) });
+          mats[g].userData.group = g;
         });
-        pivot.add(model);
-        scene.add(pivot);
+        const base = new T.MeshStandardMaterial({ color: new T.Color(0x3b4152), roughness: 0.6, metalness: 0.08 });
+        const baseDark = new T.MeshStandardMaterial({ color: new T.Color(0x1b1c23), roughness: 0.8, metalness: 0.05 });
+        const matFor = (...zones) => { const g = ZONE_GROUP[zones[0]]; return g ? mats[g] : base; };
 
-        st = { renderer: null, scene, camera, pivot, meshes, rotY: 0, targetY: 0, host: null, raf: 0,
+        const body = bodyMod.createAthlete(T, { matFor, skinMat: base, shortsMat: baseDark, darkSkinMat: baseDark, hairMat: baseDark });
+        // poziție de scanare: brațe ușor depărtate ca să se vadă biceps/triceps, palmele spre corp
+        body.leftArm.shoulder.rotation.set(0, 0, -0.26); body.rightArm.shoulder.rotation.set(0, 0, 0.26);
+        body.leftArm.elbow.rotation.x = -0.18; body.rightArm.elbow.rotation.x = -0.18;
+        body.leftLeg.hip.rotation.z = -0.05; body.rightLeg.hip.rotation.z = 0.05;
+
+        const pivot = new T.Group();
+        pivot.add(body.athlete);
+        scene.add(pivot);
+        const meshes = [];
+        body.athlete.traverse((o) => {
+          if (!o.isMesh) return;
+          const g = o.material && o.material.userData && o.material.userData.group;
+          if (g) { o.userData.group = g; meshes.push(o); }
+        });
+
+        st = { renderer: null, scene, camera, pivot, meshes, mats, rotY: 0, targetY: 0, host: null, raf: 0,
                active: null, drag: null, ro: null };
         return st;
       } catch (e) {
@@ -154,7 +168,7 @@
       const r = el.getBoundingClientRect();
       ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
       ray.setFromCamera(ndc, s.camera);
-      const hits = ray.intersectObjects(Object.values(s.meshes), false);
+      const hits = ray.intersectObjects(s.meshes, false);
       const g = hits[0] && hits[0].object.userData.group;
       if (g && typeof window.selectAnatomyMuscleTap === "function") window.selectAnatomyMuscleTap(g);
     }
@@ -226,12 +240,12 @@
 
   function applyColors(s, card) {
     const { colors, active } = readColors(card);
-    Object.entries(s.meshes).forEach(([name, mesh]) => {
+    Object.entries(s.mats).forEach(([name, mat]) => {
       const col = new T.Color(colors[name] || DEFAULT_FILL);
-      mesh.material.color.copy(col);
+      mat.color.copy(col);
       const isAct = name === active;
-      mesh.material.emissive.copy(col).multiplyScalar(isAct ? 0.55 : 0.12);
-      mesh.material.roughness = isAct ? 0.35 : 0.5;
+      mat.emissive.copy(col).multiplyScalar(isAct ? 0.55 : 0.12);
+      mat.roughness = isAct ? 0.35 : 0.5;
     });
     s.active = active;
   }

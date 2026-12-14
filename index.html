@@ -2517,6 +2517,14 @@ img.exercise-image,
 
 /* Cât e o fereastră deschisă, pastila „Conectare Cloud" nu mai acoperă conținutul */
 body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
+/* Mod încărcare ÷2 */
+.load-mode { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.load-mode-lbl { font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #8E8E93; }
+.load-mode-seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 12px; background: #18181C; border: 1px solid rgba(255,255,255,.07); }
+.load-mode-seg button { min-height: 34px; padding: 0 12px; border-radius: 9px; font-size: 12px; font-weight: 700; color: #A1A1AA; background: transparent; white-space: nowrap; }
+.load-mode-seg button small { font-size: 9px; font-weight: 600; opacity: .75; }
+.load-mode-seg button.is-on { background: #FF4D00; color: #fff; }
+.load-eff { display: block; text-align: center; font-size: 10px; font-weight: 700; color: #22C55E; margin-top: 2px; font-variant-numeric: tabular-nums; }
 /* Tracker: miniatura exercițiului deschide demonstrația 3D */
 .w-12.h-12:has(> .tev-stage) { position: relative; }
 .w-12.h-12:has(> .tev-stage)::after {
@@ -2597,6 +2605,8 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
     details > summary.list-none { min-height: 44px; }
   </style>
   <script>if(/[?&]nomotion(=|&|$)/.test(location.search))document.documentElement.classList.add('nomotion');</script>
+  <link rel="stylesheet" href="./app-skin.css" id="app-skin" />
+  <script>if (/[?&]noskin(=|&|$)/.test(location.search)) { var __sk = document.getElementById("app-skin"); if (__sk) __sk.remove(); }</script>
 </head>
 <body class="bg-[#050507] text-[#F5F5F7] antialiased selection:bg-[#FF4D00] selection:text-white">
   <!-- Container Notificări Toast -->
@@ -2676,7 +2686,23 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
     // ============================================================================
     // 2. BAZA DE DATE COMPLETĂ — 46 DE EXERCIȚII VERIFICATE & ȘABLOANE
     // ============================================================================
-    const MUSCLE_GROUPS = ["Piept", "Spate", "Picioare", "Umeri", "Brațe"];
+    // 7 categorii în bibliotecă și scanner. În date, bicepșii/tricepșii rămân primaryMuscle "Brațe"
+    // (compatibil cu salvările vechi și cu statisticile publice); categoria se deduce din subGroup.
+    const MUSCLE_GROUPS = ["Piept", "Spate", "Picioare", "Umeri", "Biceps", "Triceps", "Abdomen"];
+    function groupOfExercise(ex) {
+      if (!ex) return "";
+      const pm = ex.primaryMuscle || "";
+      if (pm === "Brațe") {
+        const t = String(ex.subGroup || "").toLowerCase() + " " + String(ex.name || "").toLowerCase();
+        if (t.includes("triceps") || t.includes("skull") || t.includes("pushdown")) return "Triceps";
+        return "Biceps";
+      }
+      return pm;
+    }
+    function exerciseInGroup(ex, group) {
+      if (group === "Brațe") return !!ex && ex.primaryMuscle === "Brațe";
+      return groupOfExercise(ex) === group;
+    }
     const FALLBACK_IMAGE = "https://placehold.co/300x200/18181C/8E8E93?text=Fara+Imagine";
     const WM = "https://commons.wikimedia.org/wiki/Special:FilePath/";
 
@@ -2731,7 +2757,13 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
       { id: "arms-tricep-pushdown", name: "Extensii triceps la scripete (Rope Pushdowns)", primaryMuscle: "Brațe", subGroup: "Triceps — Cap Lateral & Medial", secondaryMuscles: ["Triceps"], equipment: "Scripete + Sfoară", difficulty: "Începător", isCompound: false, imageUrl: WM + "Triceps-pushdown-1.gif", description: "Izolează eficient capul lateral și medial al tricepsului.", tips: ["Doar antebrațul se mișcă; brațul superior rămâne fix."] },
       { id: "arms-close-grip", name: "Împins cu priză îngustă (Close-Grip Bench Press)", primaryMuscle: "Brațe", subGroup: "Triceps Forță & Pectoral Intern", secondaryMuscles: ["Piept", "Deltoid Anterior"], equipment: "Bară olimpică + Bancă", difficulty: "Intermediar", isCompound: true, imageUrl: WM + "Close-grip-bench-press-1.png", description: "Exercițiu compus de forță brută pentru triceps.", tips: ["Folosește priză la lățimea umerilor."] },
       { id: "arms-preacher-curl", name: "Flexii la banca Scott (Preacher Curls)", primaryMuscle: "Brațe", subGroup: "Biceps — Cap Scurt & Distal", secondaryMuscles: ["Antebrațe"], equipment: "Bancă Scott + Bară Z", difficulty: "Începător", isCompound: false, imageUrl: WM + "Bicep-curls-1.png", description: "Blochează balansul umerilor și izolează strict bicepsul.", tips: ["Sprijină ferm brațele pe pernă."] },
-      { id: "arms-skullcrushers", name: "Extensii cu bara Z din culcat (Skullcrushers)", primaryMuscle: "Brațe", subGroup: "Triceps — Cap Lung & Medial", secondaryMuscles: ["Triceps"], equipment: "Bară Z + Bancă", difficulty: "Intermediar", isCompound: false, imageUrl: WM + "Jm-press-1.gif", description: "Alungește și stimulează intens capul lung al tricepsului.", tips: ["Coboară bara controlat ușor în spatele frunții."] }
+      { id: "arms-skullcrushers", name: "Extensii cu bara Z din culcat (Skullcrushers)", primaryMuscle: "Brațe", subGroup: "Triceps — Cap Lung & Medial", secondaryMuscles: ["Triceps"], equipment: "Bară Z + Bancă", difficulty: "Intermediar", isCompound: false, imageUrl: WM + "Jm-press-1.gif", description: "Alungește și stimulează intens capul lung al tricepsului.", tips: ["Coboară bara controlat ușor în spatele frunții."] },
+      // ABDOMEN (5)
+      { id: "abs-cable-crunch", name: "Crunch la cablu din genunchi (Cable Crunch)", primaryMuscle: "Abdomen", subGroup: "Abdomen — Drept abdominal", secondaryMuscles: ["Oblici"], equipment: "Scripete sus + Sfoară", difficulty: "Intermediar", isCompound: false, imageUrl: FALLBACK_IMAGE, description: "Cel mai bun exercițiu încărcat pentru drepții abdominali: poți crește greutatea progresiv.", tips: ["Șoldurile rămân pe loc, mișcarea vine din coloană.", "Rotunjește trunchiul și expiră la contracție."] },
+      { id: "abs-hanging-leg-raise", name: "Ridicări de picioare la bară (Hanging Leg Raise)", primaryMuscle: "Abdomen", subGroup: "Abdomen — Inferior & Flexori șold", secondaryMuscles: ["Antebrațe"], equipment: "Bară de tracțiuni", difficulty: "Avansat", isCompound: false, imageUrl: FALLBACK_IMAGE, description: "Lucrează partea de jos a abdomenului și controlul trunchiului.", tips: ["Fără balans: urcă picioarele controlat.", "Basculează bazinul la final pentru contracție completă."] },
+      { id: "abs-crunch-machine", name: "Crunch la aparat (Ab Crunch Machine)", primaryMuscle: "Abdomen", subGroup: "Abdomen — Drept abdominal", secondaryMuscles: ["Oblici"], equipment: "Aparat Crunch", difficulty: "Începător", isCompound: false, imageUrl: FALLBACK_IMAGE, description: "Crunch ghidat, ideal pentru a adăuga greutate în siguranță.", tips: ["Strânge abdomenul, nu trage cu brațele.", "Revino lent, fără să lași stiva să se lovească."] },
+      { id: "abs-plank", name: "Plank — scândură (Plank)", primaryMuscle: "Abdomen", subGroup: "Abdomen — Core & Stabilitate", secondaryMuscles: ["Umeri", "Fesieri"], equipment: "Greutatea corpului", difficulty: "Începător", isCompound: false, imageUrl: FALLBACK_IMAGE, description: "Izometric pentru tot centrul corpului. Notează secundele la „reps”.", tips: ["Corp drept de la umeri la glezne.", "Strânge fesierii și abdomenul, respiră constant."] },
+      { id: "abs-ab-wheel", name: "Roată abdominală (Ab Wheel Rollout)", primaryMuscle: "Abdomen", subGroup: "Abdomen — Drept abdominal & Core", secondaryMuscles: ["Dorsali", "Umeri"], equipment: "Roată abdominală", difficulty: "Avansat", isCompound: false, imageUrl: FALLBACK_IMAGE, description: "Alungire sub tensiune a întregului core.", tips: ["Nu lăsa spatele să se arcuiască.", "Întinde-te doar cât poți reveni controlat."] }
     ];
 
     const WORKOUT_TEMPLATES = [
@@ -2760,7 +2792,10 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
       Spate: { incepator: 0.85, intermediar: 1.25, avansat: 1.6, elita: 1.95, ref: "Ramat cu bara / Tracțiuni" },
       Picioare: { incepator: 1.0, intermediar: 1.5, avansat: 2.0, elita: 2.4, ref: "Genuflexiuni cu bara" },
       Umeri: { incepator: 0.5, intermediar: 0.75, avansat: 1.0, elita: 1.25, ref: "Împins militar cu bara" },
-      Brațe: { incepator: 0.4, intermediar: 0.6, avansat: 0.8, elita: 1.0, ref: "Flexii cu bara Z / Extensii" }
+      Brațe: { incepator: 0.4, intermediar: 0.6, avansat: 0.8, elita: 1.0, ref: "Flexii cu bara Z / Extensii" },
+      Biceps: { incepator: 0.35, intermediar: 0.55, avansat: 0.75, elita: 0.95, ref: "Flexii cu bara Z" },
+      Triceps: { incepator: 0.5, intermediar: 0.8, avansat: 1.1, elita: 1.4, ref: "Împins priză îngustă / Skullcrushers" },
+      Abdomen: { incepator: 0.45, intermediar: 0.75, avansat: 1.05, elita: 1.35, ref: "Crunch la cablu" }
     };
 
     // ============================================================================
@@ -2938,7 +2973,7 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
       state.workouts.forEach((w) => {
         (w.exercises || []).forEach((item) => {
           const ex = state.exercises.find((e) => e.id === item.exerciseId);
-          if (!ex || ex.primaryMuscle !== muscle) return;
+          if (!ex || !exerciseInGroup(ex, muscle)) return;
           (item.sets || []).forEach((s) => {
             if (!s.completed || s.weight <= 0 || s.reps <= 0) return;
             if (!lastTrained || new Date(w.date) > new Date(lastTrained)) lastTrained = w.date;
@@ -2988,7 +3023,8 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
       state.workouts.forEach((w) => (w.exercises || []).forEach((ex) => (ex.sets || []).forEach((s) => {
         if (s.completed && s.weight > 0 && s.reps > 0) { vol += s.weight * s.reps; sets++; }
       })));
-      const sumIdx = analyses.reduce((acc, a) => acc + a.tierIndex, 0);
+      let sumIdx = analyses.reduce((acc, a) => acc + a.tierIndex, 0);
+      if (analyses.length > 5) sumIdx = Math.round(sumIdx * 5 / analyses.length); // pragurile sunt calibrate pe 5 grupe
       const xp = Math.round(sumIdx * 350 + sets * 25 + vol * 0.05);
       const level = Math.max(1, Math.floor(xp / 300) + 1);
       const xpProgressPercent = Math.min(100, Math.max(4, Math.round(((xp % 300) / 300) * 100)));
@@ -4142,7 +4178,7 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
                               onerror="this.onerror=null;this.src='${FALLBACK_IMAGE}';" />
                           </div>
                           <div class="min-w-0">
-                            <span class="text-[10px] font-bold uppercase tracking-wider text-[#FF4D00] block truncate">${escapeHtml(ex.primaryMuscle)} • ${escapeHtml(ex.equipment)}</span>
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-[#FF4D00] block truncate">${escapeHtml(groupOfExercise(ex))} • ${escapeHtml(ex.equipment)}</span>
                             <h4 class="text-sm sm:text-base font-bold text-[#F5F5F7] leading-snug line-clamp-2">${escapeHtml(ex.name)}</h4>
                           </div>
                         </div>
@@ -4157,11 +4193,20 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
 
                       ${renderWorkoutExercisePRBarHTML(ex.id || ex.name, item.sets)}
 
+                      <!-- Mod încărcare: Total (implicit) sau ÷2 (2 cabluri / discuri pe fiecare parte) -->
+                      <div class="load-mode" role="group" aria-label="Mod încărcare">
+                        <span class="load-mode-lbl">Cum introduci kg</span>
+                        <div class="load-mode-seg">
+                          <button type="button" class="${(item.loadDiv || 1) === 1 ? "is-on" : ""}" onclick="setLoadDiv('${item.id}',1)">Total</button>
+                          <button type="button" class="${item.loadDiv === 2 ? "is-on" : ""}" onclick="setLoadDiv('${item.id}',2)">÷ 2 <small>(2 cabluri / 2 părți)</small></button>
+                        </div>
+                      </div>
+
                       <!-- Tabel Minimalist: SET | KG | REPS | ✓ -->
                       <div class="space-y-2">
                         <div class="grid grid-cols-12 gap-2 text-[10px] font-bold uppercase tracking-widest text-[#8E8E93] px-2">
                           <span class="col-span-3">SET</span>
-                          <span class="col-span-3 text-center">KG</span>
+                          <span class="col-span-3 text-center">${item.loadDiv === 2 ? "KG ÷2" : "KG"}</span>
                           <span class="col-span-3 text-center">REPS</span>
                           <span class="col-span-3 text-right pr-1">✓</span>
                         </div>
@@ -4180,9 +4225,10 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
                                 ${rm > 0 ? `<span class="hidden sm:inline text-[10px] text-[#8E8E93] tabular-nums ml-0.5">${rm}</span>` : ""}
                               </div>
                               <div class="col-span-3">
-                                <input type="number" step="0.5" min="0" value="${s.weight === 0 ? "" : s.weight}" placeholder="0"
+                                <input type="number" step="0.5" min="0" value="${(item.loadDiv === 2 ? (s.weightEntered ?? s.weight * 2) : s.weight) === 0 ? "" : (item.loadDiv === 2 ? (s.weightEntered ?? s.weight * 2) : s.weight)}" placeholder="0"
                                   onchange="updateSetField('${item.id}','${s.id}','weight',this.value)"
                                   class="input-premium min-h-[42px] py-1.5 px-2 text-center text-sm" />
+                                ${item.loadDiv === 2 && s.weight > 0 ? `<span class="load-eff">→ ${Math.round(s.weight * 100) / 100} kg</span>` : ""}
                               </div>
                               <div class="col-span-3">
                                 <input type="number" step="1" min="0" value="${s.reps === 0 ? "" : s.reps}" placeholder="0"
@@ -4392,7 +4438,7 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
       // ---------------- TAB 6: BIBLIOTECA DE EXERCIȚII (LYFTA 2 COLOANE) ----------------
       else if (state.activeTab === "exercises") {
         const filteredEx = state.exercises.filter((ex) => {
-          const mOk = state.selectedMuscleFilter === "Toate" || ex.primaryMuscle === state.selectedMuscleFilter;
+          const mOk = state.selectedMuscleFilter === "Toate" || groupOfExercise(ex) === state.selectedMuscleFilter;
           const q = state.searchQuery.trim().toLowerCase();
           const sOk = !q || ex.name.toLowerCase().includes(q) || (ex.subGroup || "").toLowerCase().includes(q) || (ex.equipment || "").toLowerCase().includes(q);
           return mOk && sOk;
@@ -4437,7 +4483,7 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
                       </div>
                       <div class="p-3.5 sm:p-4 space-y-1.5">
                         <div class="flex flex-wrap gap-1.5">
-                          <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-[#FF4D00]/15 text-[#FF4D00]">${escapeHtml(ex.primaryMuscle)}</span>
+                          <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-[#FF4D00]/15 text-[#FF4D00]">${escapeHtml(groupOfExercise(ex))}</span>
                           <span class="text-[10px] font-semibold uppercase px-2 py-0.5 rounded bg-white/[0.06] text-[#8E8E93]">${ex.isCompound ? "Compus" : "Izolare"}</span>
                         </div>
                         <h3 onclick="openExerciseDetail('${ex.id}')" class="text-xs sm:text-sm font-bold text-[#F5F5F7] leading-snug line-clamp-2 cursor-pointer">${escapeHtml(ex.name)}</h3>
@@ -4589,7 +4635,7 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
                               <div class="font-bold text-[#F5F5F7] truncate">${escapeHtml(ex ? ex.name : "Exercițiu")}</div>
                               ${(it.sets || []).map((s) => `
                                 <div class="flex justify-between text-[11px] text-[#8E8E93] tabular-nums">
-                                  <span>[${s.setType || "N"}] Set ${s.setNumber}: ${s.weight} kg × ${s.reps}</span>
+                                  <span>[${s.setType || "N"}] Set ${s.setNumber}: ${s.weight} kg × ${s.reps}${s.weightEntered != null ? ` <em class="not-italic text-[#636366]">(${s.weightEntered} ÷ 2)</em>` : ""}</span>
                                   <span class="text-[#22C55E] font-semibold">1RM ${Math.round(calculateEpley1RM(s.weight, s.reps) * 10) / 10} kg</span>
                                 </div>`).join("")}
                             </div>`;
@@ -4697,7 +4743,7 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
       // 1. MODAL SELECTEAZĂ UN EXERCIȚIU (Optimizat pentru iPhone / Safari: fără turtire carduri, imagini întregi object-contain, nume complet vizibil)
       if (state.activeModal === "picker") {
         const pickerFiltered = state.exercises.filter(
-          (e) => state.pickerMuscleFilter === "Toate" || e.primaryMuscle === state.pickerMuscleFilter
+          (e) => state.pickerMuscleFilter === "Toate" || groupOfExercise(e) === state.pickerMuscleFilter
         );
 
         root.innerHTML = `
@@ -4717,7 +4763,7 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
               <!-- Filtre grupe musculare fixe (shrink-0) -->
               <div class="shrink-0 px-4 py-3 border-b border-white/[0.07] flex flex-wrap gap-1.5">
                 ${["Toate", ...MUSCLE_GROUPS].map((g) => {
-                  const count = g === "Toate" ? state.exercises.length : state.exercises.filter((e) => e.primaryMuscle === g).length;
+                  const count = g === "Toate" ? state.exercises.length : state.exercises.filter((e) => groupOfExercise(e) === g).length;
                   const active = state.pickerMuscleFilter === g;
                   return `
                     <button type="button" onclick="setPickerFilter('${g}')"
@@ -4741,7 +4787,7 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
                         </div>
                         <div class="p-2.5 bg-[#121722] flex flex-col gap-1 rounded-b-xl">
                           <span class="self-start text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-[#FF4D00]/15 text-[#FF4D00]">
-                            ${escapeHtml(ex.primaryMuscle)}
+                            ${escapeHtml(groupOfExercise(ex))}
                           </span>
                           <span class="text-xs font-bold text-white leading-snug break-words">
                             ${escapeHtml(ex.name)}
@@ -4772,7 +4818,7 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
               </div>
               <div class="p-5 space-y-4">
                 <div>
-                  <span class="text-[11px] font-bold uppercase text-[#FF4D00]">${escapeHtml(ex.primaryMuscle)} • ${escapeHtml(ex.subGroup || "")}</span>
+                  <span class="text-[11px] font-bold uppercase text-[#FF4D00]">${escapeHtml(groupOfExercise(ex))} • ${escapeHtml(ex.subGroup || "")}</span>
                   <h3 class="text-lg font-bold text-[#F5F5F7] mt-0.5">${escapeHtml(ex.name)}</h3>
                 </div>
                 <p class="text-xs text-[#8E8E93] leading-relaxed">${escapeHtml(ex.description || "")}</p>
@@ -5163,6 +5209,21 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
       persistAllState(); renderApp();
     };
 
+    // Mod încărcare: s.weight rămâne mereu greutatea EFECTIVĂ (pe care o citesc statisticile);
+    // în modul ÷2 valoarea introdusă se păstrează separat în s.weightEntered. Reversibil, nu strică seturile vechi.
+    window.setLoadDiv = function (wexId, div) {
+      const item = state.activeExercises.find((x) => x.id === wexId);
+      if (!item) return;
+      const cur = item.loadDiv === 2 ? 2 : 1;
+      if (cur === div) return;
+      item.sets.forEach((s) => {
+        if (div === 2) { s.weightEntered = s.weight; s.weight = Math.round((s.weight / 2) * 100) / 100; }
+        else { s.weight = s.weightEntered != null ? s.weightEntered : s.weight * 2; delete s.weightEntered; }
+      });
+      if (div === 2) item.loadDiv = 2; else delete item.loadDiv;
+      persistAllState(); renderApp();
+    };
+
     window.addSetToExercise = function (wexId) {
       const item = state.activeExercises.find((x) => x.id === wexId);
       if (!item) return;
@@ -5171,6 +5232,7 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
         id: `s-${Date.now()}-${item.sets.length + 1}`,
         setNumber: item.sets.length + 1,
         setType: "N",
+        ...(item.loadDiv === 2 && last ? { weightEntered: last.weightEntered ?? last.weight * 2 } : {}),
         weight: last ? last.weight : 0,
         reps: last ? last.reps : 8,
         rpe: last ? last.rpe : 8,
@@ -5192,6 +5254,10 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
       const s = item.sets.find((x) => x.id === setId);
       if (!s) return;
       if (field === "setType") s.setType = rawVal;
+      else if (field === "weight" && item.loadDiv === 2) {
+        const v = rawVal === "" ? 0 : Math.max(0, parseFloat(rawVal) || 0);
+        s.weightEntered = v; s.weight = Math.round((v / 2) * 100) / 100;
+      }
       else s[field] = rawVal === "" ? 0 : Math.max(0, parseFloat(rawVal) || 0);
       persistAllState();
       renderApp();
@@ -5356,7 +5422,7 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
       const eq = (document.getElementById("custom-ex-eq")?.value || "Personalizat").trim();
       const img = (document.getElementById("custom-ex-img")?.value || "").trim();
       state.exercises.unshift({
-        id: `custom-${Date.now()}`, name, primaryMuscle: muscle, subGroup: `${muscle} • Personalizat`,
+        id: `custom-${Date.now()}`, name, primaryMuscle: (muscle === "Biceps" || muscle === "Triceps") ? "Brațe" : muscle, subGroup: `${muscle} • Personalizat`,
         secondaryMuscles: [], equipment: eq, difficulty: "Intermediar", isCompound: true,
         imageUrl: img || FALLBACK_IMAGE, description: "Exercițiu adăugat manual.", tips: []
       });
@@ -5476,12 +5542,14 @@ function getAnatomyMuscleDataMap() {
     "Spate": { level: "Neinițiat", oneRM: 0, recovery: 100 },
     "Picioare": { level: "Neinițiat", oneRM: 0, recovery: 100 },
     "Umeri": { level: "Neinițiat", oneRM: 0, recovery: 100 },
-    "Brațe": { level: "Neinițiat", oneRM: 0, recovery: 100 }
+    "Biceps": { level: "Neinițiat", oneRM: 0, recovery: 100 },
+    "Triceps": { level: "Neinițiat", oneRM: 0, recovery: 100 },
+    "Abdomen": { level: "Neinițiat", oneRM: 0, recovery: 100 }
   };
 
   if (typeof analyzeMuscleStrength !== "function") return defaults;
 
-  const raw = ["Piept", "Spate", "Picioare", "Umeri", "Brațe"].map((m) => analyzeMuscleStrength(m));
+  const raw = ["Piept", "Spate", "Picioare", "Umeri", "Biceps", "Triceps", "Abdomen"].map((m) => analyzeMuscleStrength(m));
   const entries = Array.isArray(raw)
     ? raw
     : (raw && typeof raw === "object"
@@ -5926,8 +5994,18 @@ if (typeof exportTitanPublicStats === "function") exportTitanPublicStats(false);
               <path d="M 102 85 C 114 84, 128 87, 135 95 C 137 103, 135 114, 129 120 C 121 125, 108 124, 102 118 Z" />
             </g>
 
-            <!-- Brațe (Bicepși + Antebrațe) -->
-            <g ${zoneAttrs("Brațe")}>
+            <!-- Abdomen (drept abdominal 6-pack + oblici) -->
+            <g ${zoneAttrs("Abdomen")}>
+              ${[0, 1, 2].map((r) => {
+                const y = 127 + r * 18;
+                return `<path d="M 90 ${y} Q 98.5 ${y - 1.5} 98.6 ${y + 1} L 98.6 ${y + 15} Q 91 ${y + 16.5} 89.6 ${y + 14} Q 88.4 ${y + 7} 90 ${y} Z" /><path d="M 110 ${y} Q 101.5 ${y - 1.5} 101.4 ${y + 1} L 101.4 ${y + 15} Q 109 ${y + 16.5} 110.4 ${y + 14} Q 111.6 ${y + 7} 110 ${y} Z" />`;
+              }).join("")}
+              <path d="M 80 130 C 84 142, 86 158, 85 176 C 82 170, 79 154, 77 138 Z" />
+              <path d="M 120 130 C 116 142, 114 158, 115 176 C 118 170, 121 154, 123 138 Z" />
+            </g>
+
+            <!-- Biceps (Bicepși + Antebrațe, vedere față) -->
+            <g ${zoneAttrs("Biceps")}>
               <path d="M 51 122 C 44 124, 40 135, 39 148 C 39 156, 43 161, 49 161 C 54 156, 57 143, 57 129 C 56 123, 54 122, 51 122 Z" />
               <path d="M 149 122 C 156 124, 160 135, 161 148 C 161 156, 157 161, 151 161 C 146 156, 143 143, 143 129 C 144 123, 146 122, 149 122 Z" />
               <path d="M 47 164 C 39 165, 33 177, 27 198 C 25 207, 26 214, 31 216 C 36 212, 42 197, 48 178 C 50 171, 50 165, 47 164 Z" />
@@ -5966,8 +6044,8 @@ if (typeof exportTitanPublicStats === "function") exportTitanPublicStats(false);
               <path d="M 102 144 C 109 156, 118 166, 124 174 C 123 186, 116 195, 103 196 Z" />
             </g>
 
-            <!-- Brațe (Tricepși + Antebrațe) -->
-            <g ${zoneAttrs("Brațe")}>
+            <!-- Triceps (Tricepși + Antebrațe, vedere spate) -->
+            <g ${zoneAttrs("Triceps")}>
               <path d="M 53 122 C 45 123, 39 135, 39 150 C 40 158, 44 162, 50 161 C 56 154, 58 140, 57 127 C 56 123, 55 122, 53 122 Z" />
               <path d="M 147 122 C 155 123, 161 135, 161 150 C 160 158, 156 162, 150 161 C 144 154, 142 140, 143 127 C 144 123, 145 122, 147 122 Z" />
               <path d="M 47 164 C 39 165, 33 177, 27 198 C 25 207, 26 214, 31 216 C 36 212, 42 197, 48 178 C 50 171, 50 165, 47 164 Z" />
@@ -6893,7 +6971,7 @@ document.addEventListener("keydown", (e) => {
 
 /* === MODIFICAREA #4: TAP MOBIL SCANNER + PANOU DETALII + EXPORT PUBLIC PENTRU DUEL === */
 
-const TITAN_ANATOMY_GROUPS = ["Piept", "Spate", "Picioare", "Umeri", "Brațe"];
+const TITAN_ANATOMY_GROUPS = ["Piept", "Spate", "Picioare", "Umeri", "Biceps", "Triceps", "Abdomen"];
 
 function normalizeAnatomyGroupKey(str) {
   return String(str || "")
@@ -6930,6 +7008,11 @@ function resolveMuscleGroupFromWorkoutEx(workoutEx, catalog) {
       (rawName && normalizeAnatomyGroupKey(c.name) === rawName)
   );
 
+  if (matchCatalog && typeof groupOfExercise === "function") {
+    const g7 = groupOfExercise(matchCatalog);
+    if (TITAN_ANATOMY_GROUPS.includes(g7)) return g7;
+  }
+
   const groupRaw = normalizeAnatomyGroupKey(
     (matchCatalog && matchCatalog.primaryMuscle) ||
       workoutEx.primaryMuscle ||
@@ -6942,7 +7025,9 @@ function resolveMuscleGroupFromWorkoutEx(workoutEx, catalog) {
   if (groupRaw.includes("spate") || groupRaw.includes("back")) return "Spate";
   if (groupRaw.includes("picioare") || groupRaw.includes("leg")) return "Picioare";
   if (groupRaw.includes("umeri") || groupRaw.includes("shoulder")) return "Umeri";
-  if (groupRaw.includes("brate") || groupRaw.includes("arm") || groupRaw.includes("bicep") || groupRaw.includes("tricep")) return "Brațe";
+  if (groupRaw.includes("tricep")) return "Triceps";
+  if (groupRaw.includes("brate") || groupRaw.includes("arm") || groupRaw.includes("bicep")) return "Biceps";
+  if (groupRaw.includes("abdomen") || groupRaw.includes("core") || groupRaw.includes("abs")) return "Abdomen";
 
   return "";
 }

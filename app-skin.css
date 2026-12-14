@@ -1,0 +1,165 @@
+/* TITANLIFT — „Logbook" skin (Runda 4)
+ * Strat de aspect peste structura existentă: forme plate, linii fine, tipografie de sistem,
+ * bară de navigare ancorată (ca o aplicație nativă), fără gradiente/străluciri/sticlă.
+ * Dezactivare rapidă pentru comparație: adaugă ?noskin=1 la adresă. Nu atinge date sau logică.
+ */
+html body {
+  --bg-oled: #09090A;
+  --surface-1: #121214;
+  --surface-2: #19191C;
+  --border-subtle: #212125;
+  --border-inner: #212125;
+  --text-primary: #EDEDEA;
+  --text-secondary: #85858C;
+  --accent: #FF5A1F;
+  --accent-hover: #E8501A;
+  --sk-line: #212125;
+  --sk-r: 14px;
+  --sk-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+}
+
+html, html body {
+  background-color: #09090A !important;
+  color: #EDEDEA;
+  font-family: var(--sk-font) !important;
+  letter-spacing: -0.005em;
+}
+html body .font-display, html body .font-extrabold.font-display { font-family: "Barlow Condensed", "Barlow Fallback", var(--sk-font) !important; }
+html body .min-h-screen { background: #09090A !important; }
+
+/* ---------- Suprafețe: plate, cu linie fină ---------- */
+html body .card-clean, html body .surface-card, html body .exercise-card, html body .card,
+html body section.card-clean, html body details.card-clean {
+  background: #121214 !important;
+  border: 1px solid #212125 !important;
+  border-radius: 14px !important;
+  box-shadow: none !important;
+  background-image: none !important;
+}
+html body .surface-inner { background: #19191C !important; border-color: #26262B !important; border-radius: 10px !important; }
+html body [class*="rounded-3xl"] { border-radius: 16px !important; }
+html body [class*="rounded-2xl"] { border-radius: 12px !important; }
+html body [class*="rounded-xl"]  { border-radius: 10px !important; }
+html body [class*="shadow-"], html body [class*="drop-shadow"] { box-shadow: none !important; }
+html body [class*="bg-gradient"] { background-image: none !important; }
+html body .card-divider, html body hr { border-color: #212125 !important; }
+
+/* Ferestre modale: foaie plată */
+html body #modal-root > div { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: rgba(0,0,0,.72) !important; }
+html body #modal-root > div > div { background: #121214 !important; border: 1px solid #26262B !important; border-radius: 18px !important; box-shadow: none !important; }
+
+/* ---------- Header ---------- */
+html body .ios-glass-header {
+  background: #09090A !important;
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+  border-bottom: 1px solid #1C1C20 !important;
+}
+html body .ios-glass-header .bg-\[\#FF4D00\] { background: #FF5A1F !important; border-radius: 9px !important; }
+html body .ios-glass-header .font-display { letter-spacing: 0.16em !important; font-size: 19px !important; }
+
+/* ---------- Bară de navigare ancorată (mobil) ---------- */
+@media (max-width: 1023px) {
+  html body nav.ios-glass-tabbar, html body nav.ios-glass-tabbar[data-titan-bottom-nav="true"] {
+    background: #0C0C0E !important;
+    border-top: 1px solid #1C1C20 !important;
+    padding: 0 0 env(safe-area-inset-bottom, 0px) !important;
+    box-shadow: none !important;
+  }
+  html body nav.ios-glass-tabbar > div {
+    background: transparent !important; border: none !important; border-radius: 0 !important;
+    box-shadow: none !important; padding: 0 2px !important; max-width: none !important;
+  }
+  html body .ios-tab-btn {
+    border-radius: 0 !important; min-height: 54px; padding: 7px 0 5px !important; gap: 3px !important;
+    color: #6F6F76 !important; background: transparent !important;
+  }
+  html body .ios-tab-btn svg { width: 22px !important; height: 22px !important; stroke-width: 1.6 !important; }
+  html body .ios-tab-btn > span:last-child { font-size: 10px !important; font-weight: 600 !important; letter-spacing: .01em; }
+  html body .ios-tab-btn.is-active { background: transparent !important; color: #FF5A1F !important; }
+  html body .ios-tab-btn .tab-indicator {
+    display: block !important; top: 0 !important; width: 24px !important; height: 2px !important; border-radius: 0 0 2px 2px !important;
+    background: #FF5A1F !important;
+  }
+  /* pastila Cloud: mică, lipită de bară, nu mai plutește peste conținut */
+  html body #titan-floating-bar { right: 10px !important; bottom: calc(62px + env(safe-area-inset-bottom, 0px)) !important; }
+  html body.tsui-rest-pill-visible #titan-floating-bar { bottom: calc(132px + env(safe-area-inset-bottom, 0px)) !important; }
+  html body #titan-cloud-pill, html body #titan-duel-pill { padding: 6px 11px !important; font-size: 11px !important; border-radius: 999px !important; background: #121214 !important; border: 1px solid #2A2A2F !important; opacity: .92; }
+  html body main { padding-bottom: 28px; }
+}
+
+/* ---------- Butoane ---------- */
+html body .btn-primary {
+  background: #FF5A1F !important; background-image: none !important; border: none !important;
+  border-radius: 10px !important; box-shadow: none !important; color: #fff !important; font-weight: 700 !important;
+  letter-spacing: 0 !important;
+}
+html body .btn-primary:active { background: #E8501A !important; }
+html body .btn-secondary {
+  background: #1A1A1D !important; border: 1px solid #2A2A2F !important; border-radius: 10px !important;
+  box-shadow: none !important; color: #EDEDEA !important; font-weight: 600 !important;
+}
+html body button[class*="bg-[#F5F5F7]"] { border-radius: 10px !important; }
+
+/* ---------- Câmpuri ---------- */
+html body .input-premium {
+  background: #0E0E10 !important; border: 1px solid #26262B !important; border-radius: 10px !important;
+  box-shadow: none !important; color: #EDEDEA !important;
+}
+html body .input-premium:focus { border-color: #FF5A1F !important; box-shadow: none !important; background: #0E0E10 !important; }
+html body select.input-premium, html body select { border-radius: 10px !important; }
+
+/* ---------- Chipuri / filtre ---------- */
+html body .anatomy-toggle-btn, html body .anatomy-mode-btn, html body .thc-seg-btn, html body .twt-seg-btn, html body .tgpu-seg-btn { border-radius: 8px !important; box-shadow: none !important; }
+html body .load-mode-seg { border-radius: 10px !important; background: #19191C !important; }
+html body .load-mode-seg button { border-radius: 8px !important; }
+html body .load-mode-seg button.is-on { background: #FF5A1F !important; }
+
+/* ---------- Seturi completate ---------- */
+html body .set-row-completed {
+  background: rgba(59, 209, 111, 0.09) !important; background-image: none !important;
+  border-color: rgba(59, 209, 111, 0.30) !important;
+}
+
+/* ---------- Listă exerciții: rânduri de aplicație ---------- */
+@media (max-width: 540px) {
+  html body .exercises-grid { gap: 0 !important; border: 1px solid #212125; border-radius: 14px; overflow: hidden; background: #121214; }
+  html body .exercises-grid > .exercise-card {
+    border: none !important; border-radius: 0 !important; border-bottom: 1px solid #1F1F23 !important;
+    background: transparent !important; padding: 12px 14px !important;
+  }
+  html body .exercises-grid > .exercise-card:last-child { border-bottom: none !important; }
+}
+
+/* ---------- Pagina Acasă: fără străluciri ---------- */
+html body .anatomy-card { border-radius: 14px !important; }
+html body [style*="radial-gradient"], html body [style*="linear-gradient"] { background-image: none !important; }
+html body .twasm-chip-tag { display: none !important; }
+html body ::selection { background: rgba(255, 90, 31, .35); }
+html body input[type="range"] { accent-color: #FF5A1F; }
+
+/* ---------- Titluri de secțiune: stil jurnal ---------- */
+html body main h2, html body main h1 { letter-spacing: -0.02em; }
+
+/* ---------- Carduri speciale ale modulelor (aceleași forme plate) ---------- */
+html body .hero-radial-card, html body .tpro-section-card, html body .twt-card, html body .smart-prop-section,
+html body .anatomy-card, html body .t3d-barbell-shell, html body .t3d-vol-stage {
+  background: #121214 !important; background-image: none !important; box-shadow: none !important;
+  border: 1px solid #212125 !important; border-radius: 14px !important;
+}
+html body main button:not(#_), html body header button:not(#_), html body main .tsui-dash-pill:not(#_) {
+  background-image: none !important; box-shadow: none !important; text-shadow: none !important;
+}
+html body main button.btn-primary:not(#_), html body main button[class*="bg-[#FF4D00]"]:not(#_), html body main .tsui-dash-pill.active:not(#_),
+html body main button.is-active:not(.ios-tab-btn):not(#_) { background-color: #FF5A1F !important; }
+html body .tpro-header-streak, html body .tpro-header-streak.is-hot { box-shadow: none !important; background-image: none !important; border-radius: 9px !important; }
+html body .tc-brand-logo-box, html body .tc-modal-brand-logo { box-shadow: none !important; border: 1px solid #2A2A2F !important; border-radius: 10px !important; }
+html body .ios-glass-header [class*="shadow"], html body .ios-glass-header div { box-shadow: none !important; }
+html body .tev-stage { background: #0E0E10 !important; background-image: none !important; }
+html body .tev-detail-stage { background: radial-gradient(ellipse 80% 60% at 50% 40%, #17171B 0%, #0A0A0C 100%) !important; }
+
+html body #tsui-ambient-glow { display: none !important; }
+html body .btn-primary:not(#_) { background-image: none !important; box-shadow: none !important; border: none !important; }
+
+/* v4: no WebGL haze — flat app surface */
+html body #tgpu-canvas { display: none !important; }
+html body #tsui-ambient-glow { display: none !important; }

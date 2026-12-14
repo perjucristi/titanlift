@@ -83,7 +83,14 @@
     "arms-tricep-pushdown":      { scene: "tricep_pushdown", mode: "rope", label: "Triceps", anatomy: { primary: ["triceps"], secondary: ["forearms_back"] } },
     "arms-close-grip":           { scene: "bench_press", mode: "close_grip", label: "Triceps & Piept", anatomy: { primary: ["triceps"], secondary: ["chest_mid", "delt_front"] } },
     "arms-preacher-curl":        { scene: "preacher_curl", mode: "ez", label: "Biceps", anatomy: { primary: ["biceps"], secondary: ["forearms_front"] } },
-    "arms-skullcrushers":        { scene: "skullcrusher", mode: "ez", label: "Triceps", anatomy: { primary: ["triceps"], secondary: ["forearms_back"] } }
+    "arms-skullcrushers":        { scene: "skullcrusher", mode: "ez", label: "Triceps", anatomy: { primary: ["triceps"], secondary: ["forearms_back"] } },
+
+    // ABDOMEN
+    "abs-cable-crunch":      { scene: "cable_crunch", mode: "rope", label: "Abdomen", anatomy: { primary: ["abs"], secondary: ["obliques"] } },
+    "abs-hanging-leg-raise": { scene: "hanging_leg_raise", mode: "bar", label: "Abdomen Inferior", anatomy: { primary: ["abs"], secondary: ["forearms_front", "quads"] } },
+    "abs-crunch-machine":    { scene: "ab_crunch_machine", mode: "machine", label: "Abdomen", anatomy: { primary: ["abs"], secondary: ["obliques"] } },
+    "abs-plank":             { scene: "plank", mode: "floor", label: "Core", anatomy: { primary: ["abs"], secondary: ["delt_front", "glutes", "lower_back"] } },
+    "abs-ab-wheel":          { scene: "ab_wheel", mode: "wheel", label: "Abdomen & Core", anatomy: { primary: ["abs"], secondary: ["lats", "delt_front"] } }
   };
 
   function normStr(s) {
@@ -107,6 +114,7 @@
     if (!ex) return EXERCISE_SCENE_MAP["chest-barbell-bench"];
     if (ex.id && EXERCISE_SCENE_MAP[ex.id]) return EXERCISE_SCENE_MAP[ex.id];
     const txt = normStr(`${ex.name || ""} ${ex.subGroup || ""} ${ex.primaryMuscle || ""} ${ex.equipment || ""}`);
+    if (txt.includes("abdomen") || txt.includes("crunch") || txt.includes("plank") || txt.includes("abs ")) return EXERCISE_SCENE_MAP["abs-cable-crunch"];
     if (txt.includes("bratele drepte") || txt.includes("straight-arm") || txt.includes("straight arm")) return EXERCISE_SCENE_MAP["back-straight-arm-pulldown"];
     if (txt.includes("tractiun") && (txt.includes("helcometru") || txt.includes("pulldown"))) return EXERCISE_SCENE_MAP["back-lat-pulldown"];
     if (txt.includes("tractiun") || txt.includes("pull-up") || txt.includes("pullup")) return EXERCISE_SCENE_MAP["back-pullups"];
@@ -240,7 +248,8 @@
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(36, w / h, 0.1, 100);
     camera.position.set(0, 1.48, 4.75);
-    camera.lookAt(0, 1.04, 0);
+    if (spec.scene === "plank" || spec.scene === "ab_wheel") camera.position.set(0, 1.3, 6.3);
+    camera.lookAt(0, spec.scene === "plank" || spec.scene === "ab_wheel" ? 0.55 : 1.04, 0);
 
     let renderer;
     try {
@@ -283,7 +292,9 @@
     const pSet = new Set(spec.anatomy?.primary || []);
     const sSet = new Set(spec.anatomy?.secondary || []);
 
-    const skinMat = new THREE.MeshStandardMaterial({ color: 0x6c778b, metalness: 0.42, roughness: 0.38, envMapIntensity: 1.15 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xb98462, metalness: 0.04, roughness: 0.5, envMapIntensity: 0.55 });
+    const darkSkinMat = new THREE.MeshStandardMaterial({ color: 0x5e3b29, metalness: 0.02, roughness: 0.7 });
+    const hairMat = new THREE.MeshStandardMaterial({ color: 0x1a1412, metalness: 0.1, roughness: 0.55 });
     const shortsMat = new THREE.MeshStandardMaterial({ color: 0x11131a, metalness: 0.16, roughness: 0.74 });
     const frameMat = new THREE.MeshStandardMaterial({ color: 0x222632, metalness: 0.76, roughness: 0.32, envMapIntensity: 1.25 });
     const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.96, roughness: 0.14, envMapIntensity: 1.65 });
@@ -356,115 +367,12 @@
     }
 
     // ------------------------------------------------------------------------
-    // A. CONSTRUCȚIA SPORTIVULUI 3D SCULPTAT (PROPORȚII ATLETICE CURATE)
+    // A. SPORTIV ATLETIC (constructor comun cu scannerul: body-builder.js)
     // ------------------------------------------------------------------------
-    const athlete = new THREE.Group();
+    let bodyMod;
+    try { bodyMod = await import("./body-builder.js"); } catch (err) { renderer.dispose(); return false; }
+    const { athlete, pelvis, torso, head, leftArm, rightArm, leftLeg, rightLeg } = bodyMod.createAthlete(THREE, { matFor, skinMat, shortsMat, darkSkinMat, hairMat });
     stageGroup.add(athlete);
-
-    const pelvis = new THREE.Group();
-    pelvis.position.set(0, 0.96, 0);
-    athlete.add(pelvis);
-
-    // Pelvis compact + șort
-    addPart(pelvis, new THREE.CylinderGeometry(0.142, 0.148, 0.18, 24), shortsMat, 0, 0.01, 0, 1, 1, 0.76);
-    addPart(pelvis, sph, matFor("glutes"), -0.068, -0.02, -0.062, 0.072, 0.082, 0.064);
-    addPart(pelvis, sph, matFor("glutes"),  0.068, -0.02, -0.062, 0.072, 0.082, 0.064);
-
-    // Trunchi atletic V-Taper (conic oval, fără sfere umflate)
-    const torso = new THREE.Group();
-    torso.position.set(0, 0.08, 0);
-    pelvis.add(torso);
-
-    addPart(torso, new THREE.CylinderGeometry(0.195, 0.135, 0.46, 28), skinMat, 0, 0.25, 0, 1, 1, 0.66);
-
-    // Abdomen sculptat discret
-    for (let row = 0; row < 3; row++) {
-      addPart(torso, sph, matFor("abs"), -0.038, 0.21 - row * 0.058, 0.084, 0.033, 0.026, 0.022);
-      addPart(torso, sph, matFor("abs"),  0.038, 0.21 - row * 0.058, 0.084, 0.033, 0.026, 0.022);
-    }
-
-    // Piept conturat anatomic
-    [-1, 1].forEach((s) => {
-      addPart(torso, sph, matFor("chest_upper"), s * 0.088, 0.42, 0.092, 0.09, 0.038, 0.044, 0.14, s * -0.2, s * 0.1);
-      addPart(torso, sph, matFor("chest_mid"),   s * 0.092, 0.37, 0.104, 0.098, 0.048, 0.048, 0, s * -0.18, 0);
-      addPart(torso, sph, matFor("chest_lower"), s * 0.085, 0.32, 0.094, 0.088, 0.032, 0.04, -0.15, s * -0.16, 0);
-    });
-
-    // Spate atletic: Trapez, Romboizi, Marele Dorsal (Lats), Lombari
-    addPart(torso, sph, matFor("traps_upper", "traps_front"), 0, 0.495, -0.038, 0.138, 0.062, 0.062);
-    addPart(torso, sph, matFor("traps_mid"), 0, 0.39, -0.105, 0.105, 0.11, 0.042);
-    [-1, 1].forEach((s) => {
-      addPart(torso, sph, matFor("lats"), s * 0.135, 0.30, -0.055, 0.072, 0.155, 0.052, 0, s * 0.34, s * -0.15);
-      addPart(torso, sph, matFor("lower_back"), s * 0.046, 0.135, -0.078, 0.044, 0.082, 0.034);
-    });
-
-    // Gât & Cap sculptural
-    const head = new THREE.Group();
-    head.position.set(0, 0.51, 0.01);
-    torso.add(head);
-    addPart(head, new THREE.CylinderGeometry(0.052, 0.06, 0.1, 18), skinMat, 0, 0.04, 0);
-    addPart(head, sph, skinMat, 0, 0.165, 0.01, 0.095, 0.118, 0.106);
-
-    // Brațe conice articulate
-    const buildArm = (side) => {
-      const shoulder = new THREE.Group();
-      shoulder.position.set(side * 0.235, 0.44, 0);
-      torso.add(shoulder);
-
-      addPart(shoulder, sph, matFor("delt_front"), side * 0.008, 0.008, 0.032, 0.058, 0.064, 0.05);
-      addPart(shoulder, sph, matFor("delt_side", "delt_side_back"), side * 0.025, 0.004, 0, 0.062, 0.07, 0.054);
-      addPart(shoulder, sph, matFor("delt_rear"), side * 0.008, 0.008, -0.032, 0.056, 0.064, 0.05);
-
-      addPart(shoulder, new THREE.CylinderGeometry(0.052, 0.043, 0.29, 18), skinMat, side * 0.01, -0.155, 0);
-      addPart(shoulder, sph, matFor("biceps"), side * 0.01, -0.15, 0.024, 0.045, 0.105, 0.04);
-      addPart(shoulder, sph, matFor("triceps"), side * 0.01, -0.155, -0.026, 0.046, 0.112, 0.042);
-
-      const elbow = new THREE.Group();
-      elbow.position.set(side * 0.01, -0.305, 0);
-      shoulder.add(elbow);
-
-      addPart(elbow, sph, skinMat, 0, 0, 0, 0.042, 0.042, 0.042);
-      addPart(elbow, new THREE.CylinderGeometry(0.044, 0.032, 0.27, 18), matFor("forearms_front", "forearms_back"), 0, -0.14, 0);
-
-      const hand = new THREE.Group();
-      hand.position.set(0, -0.285, 0);
-      elbow.add(hand);
-      addPart(hand, sph, skinMat, 0, 0, 0, 0.038, 0.046, 0.032);
-      return { shoulder, elbow, hand };
-    };
-
-    const leftArm = buildArm(-1);
-    const rightArm = buildArm(1);
-
-    // Picioare conice articulate
-    const buildLeg = (side) => {
-      const hip = new THREE.Group();
-      hip.position.set(side * 0.098, -0.04, 0);
-      pelvis.add(hip);
-
-      addPart(hip, new THREE.CylinderGeometry(0.082, 0.058, 0.43, 20), skinMat, 0, -0.22, 0);
-      addPart(hip, sph, matFor("quads"), side * 0.006, -0.20, 0.036, 0.068, 0.175, 0.056);
-      addPart(hip, sph, matFor("hamstrings"), 0, -0.21, -0.036, 0.062, 0.165, 0.052);
-      addPart(hip, sph, matFor("adductors"), -side * 0.036, -0.16, 0.005, 0.046, 0.135, 0.048);
-
-      const knee = new THREE.Group();
-      knee.position.set(0, -0.44, 0);
-      hip.add(knee);
-
-      addPart(knee, sph, skinMat, 0, 0, 0.008, 0.052, 0.052, 0.052);
-      addPart(knee, new THREE.CylinderGeometry(0.056, 0.038, 0.41, 18), skinMat, 0, -0.205, 0);
-      addPart(knee, sph, matFor("calves", "calves_front"), 0, -0.15, -0.028, 0.05, 0.125, 0.048);
-
-      const ankle = new THREE.Group();
-      ankle.position.set(0, -0.37, 0);
-      knee.add(ankle);
-
-      addPart(knee, box, shortsMat, 0, -0.43, 0.048, 0.09, 0.062, 0.205);
-      return { hip, knee, ankle };
-    };
-
-    const leftLeg = buildLeg(-1);
-    const rightLeg = buildLeg(1);
 
     // ------------------------------------------------------------------------
     // B. CONSTRUCTOR DE APARATE 3D REALE (TURNURI DE SCRIPETE, STIVE, RACK-URI)
@@ -622,6 +530,7 @@
     let handLockedBar = null;
     let customSled = null;
     let assistPad = null;
+    let abWheel = null;
 
     if (sc === "straight_arm_pulldown" || sc === "tricep_pushdown") {
       // Turn scripete în față cu roată sus + FUNIE 3D împletită!
@@ -758,7 +667,7 @@
       addPart(equipGroup, box, frameMat, 0, 0.22, 0.12, 0.08, 0.44, 0.08);
       leftArm.hand.add(build3DDumbbell());
       rightArm.hand.add(build3DDumbbell());
-    } else if (sc === "pullup") {
+    } else if (sc === "pullup" || sc === "hanging_leg_raise") {
       // Power Tower complet + Perna de asistare mobilă dacă e Assisted
       addPart(equipGroup, box, frameMat, -0.68, 1.14, 0, 0.065, 2.28, 0.065);
       addPart(equipGroup, box, frameMat,  0.68, 1.14, 0, 0.065, 2.28, 0.065);
@@ -785,27 +694,53 @@
       squatBar.position.set(0, 0.47, -0.11);
       torso.add(squatBar);
     } else if (sc === "hack_squat") {
-      // Aparat Hack Squat 45° cu șine cromate & sanie cu discuri Eleiko!
-      addPart(equipGroup, box, frameMat, 0, 0.05, 0.48, 0.76, 0.08, 0.48, -0.58);
-      addPart(equipGroup, cyl, chromeMat, -0.26, 0.98, -0.12, 0.022, 1.95, 0.022, 0.56);
-      addPart(equipGroup, cyl, chromeMat,  0.26, 0.98, -0.12, 0.022, 1.95, 0.022, 0.56);
-      customSled = new THREE.Group();
-      equipGroup.add(customSled);
-      addPart(customSled, box, padMat, 0, 0, 0, 0.46, 0.76, 0.08, 0.56);
-      addPart(customSled, cyl, plateRedMat, -0.34, 0.05, -0.08, 0.2, 0.06, 0.2, 0, 0, Math.PI / 2);
-      addPart(customSled, cyl, plateRedMat,  0.34, 0.05, -0.08, 0.2, 0.06, 0.2, 0, 0, Math.PI / 2);
+      // Hack Squat: cadru pe șine, spătar înclinat, perne de umăr, mânere și discuri pe coarnele saniei
+      const A = 0.6; // înclinarea șinelor față de verticală
+      const rails = new THREE.Group(); rails.position.set(0, 0.98, -0.5); rails.rotation.x = -A; equipGroup.add(rails);
+      [-1, 1].forEach((d) => {
+        addPart(rails, box, frameMat, d * 0.38, 0, -0.1, 0.08, 2.2, 0.1);
+        addPart(rails, cyl, chromeMat, d * 0.27, 0, -0.04, 0.02, 2.1, 0.02);
+        addPart(equipGroup, box, frameMat, d * 0.42, 0.04, -0.2, 0.1, 0.08, 1.7);
+        addPart(equipGroup, box, accentMat, d * 0.34, 0.34, 0.12, 0.05, 0.05, 0.22, 0.6);
+      });
+      addPart(rails, box, frameMat, 0, 1.08, -0.1, 0.84, 0.08, 0.12);
+      addPart(equipGroup, box, frameMat, 0, 0.04, 0.55, 0.92, 0.08, 0.14);
+      addPart(equipGroup, box, padMat, 0, 0.26, 0.5, 0.64, 0.05, 0.6, -0.42);
+      addPart(equipGroup, box, chromeMat, 0, 0.36, 0.74, 0.6, 0.015, 0.015);
+      customSled = new THREE.Group(); customSled.rotation.x = -A; equipGroup.add(customSled);
+      addPart(customSled, box, padMat, 0, 0, 0, 0.44, 0.86, 0.09);
+      [-1, 1].forEach((d) => {
+        addPart(customSled, box, padMat, d * 0.215, 0.38, 0.12, 0.16, 0.22, 0.1);
+        addPart(customSled, cyl, chromeMat, d * 0.3, 0.08, 0.1, 0.014, 0.2, 0.014, Math.PI / 2, 0, 0);
+        addPart(customSled, cyl, chromeMat, d * 0.48, -0.16, -0.16, 0.02, 0.5, 0.02, 0, 0, Math.PI / 2);
+        [0, 1, 2].forEach((k) => addPart(customSled, cyl, k === 2 ? stackPlateMat : plateRedMat, d * (0.4 + k * 0.058), -0.16, -0.16, 0.19 - k * 0.012, 0.05, 0.19 - k * 0.012, 0, 0, Math.PI / 2));
+      });
     } else if (sc === "leg_press") {
-      // Aparat Presă Picioare 45° cu sanie mobilă & discuri!
-      addPart(equipGroup, box, padMat, 0, 0.58, -0.45, 0.46, 0.64, 0.09, -0.78);
-      addPart(equipGroup, box, padMat, 0, 0.36, -0.12, 0.44, 0.09, 0.36);
-      addPart(equipGroup, box, frameMat, 0, 0.18, -0.28, 0.48, 0.34, 0.72);
-      addPart(equipGroup, cyl, chromeMat, -0.28, 0.92, 0.48, 0.022, 1.65, 0.022, -0.76);
-      addPart(equipGroup, cyl, chromeMat,  0.28, 0.92, 0.48, 0.022, 1.65, 0.022, -0.76);
-      customSled = new THREE.Group();
-      equipGroup.add(customSled);
-      addPart(customSled, box, frameMat, 0, 0, 0, 0.62, 0.44, 0.07, 0.8);
-      addPart(customSled, cyl, plateRedMat, -0.38, 0.06, 0.08, 0.2, 0.06, 0.2, 0, 0, Math.PI / 2);
-      addPart(customSled, cyl, plateRedMat,  0.38, 0.06, 0.08, 0.2, 0.06, 0.2, 0, 0, Math.PI / 2);
+      // Presă 45°: sanie pe șine aliniată cu șoldurile atletului (IK în applyPose), spătar+șezut, coarne cu discuri
+      const R = Math.PI / 4, H = { y: 0.493, z: -0.171 }; // poziția șoldului (pelvis la y .52, z -.2, înclinat -0.82)
+      const inc = new THREE.Group(); inc.position.set(0, H.y + 0.389, H.z + 0.389); inc.rotation.x = -R; equipGroup.add(inc);
+      [-1, 1].forEach((d) => {
+        addPart(inc, box, frameMat, d * 0.4, 0, 0, 0.1, 0.12, 2.1);
+        addPart(inc, cyl, chromeMat, d * 0.4, 0.075, 0, 0.02, 2.05, 0.02, Math.PI / 2, 0, 0);
+        addPart(equipGroup, box, frameMat, d * 0.4, 0.04, 0.0, 0.1, 0.08, 2.1);
+        addPart(equipGroup, box, frameMat, d * 0.4, 0.34, 0.95, 0.07, 0.64, 0.08);
+        addPart(equipGroup, box, accentMat, d * 0.4, 0.52, -0.2, 0.05, 0.05, 0.2, -R);
+        addPart(equipGroup, box, gripMat, d * 0.3, 0.6, -0.5, 0.04, 0.04, 0.3);
+      });
+      addPart(equipGroup, box, frameMat, 0, 0.04, 0.95, 0.9, 0.08, 0.14);
+      addPart(equipGroup, box, frameMat, 0, 0.04, -0.6, 0.9, 0.08, 0.14);
+      addPart(equipGroup, box, padMat, 0, 0.645, -0.466, 0.46, 0.7, 0.1, -0.82);        // spătar (aliniat cu trunchiul)
+      addPart(equipGroup, box, padMat, 0, 0.36, -0.12, 0.46, 0.08, 0.42);                // șezut
+      addPart(equipGroup, box, frameMat, 0, 0.18, -0.2, 0.5, 0.32, 0.6);                 // bloc scaun
+      addPart(equipGroup, box, frameMat, 0, 0.2, -0.55, 0.3, 0.3, 0.2);
+      customSled = new THREE.Group(); customSled.rotation.x = -R; equipGroup.add(customSled);
+      addPart(customSled, box, chromeMat, 0, 0, 0, 0.8, 0.54, 0.045);
+      addPart(customSled, box, gripMat, 0, 0, -0.026, 0.78, 0.5, 0.012);
+      [-1, 1].forEach((d) => {
+        addPart(customSled, box, frameMat, d * 0.4, 0, 0.0, 0.14, 0.24, 0.16);
+        addPart(customSled, cyl, chromeMat, d * 0.4, 0.2, 0.3, 0.022, 0.56, 0.022, Math.PI / 2, 0, 0);
+        [0, 1, 2, 3].forEach((k) => addPart(customSled, cyl, k === 3 ? stackPlateMat : plateRedMat, d * 0.4, 0.2, 0.12 + k * 0.1, 0.22 - k * 0.012, 0.06, 0.22 - k * 0.012, Math.PI / 2, 0, 0));
+      });
     } else if (sc === "leg_extension" || sc === "seated_leg_curl") {
       // Aparat Extensii / Flexii picioare cu stivă de greutăți + rolă mobilă la glezne!
       buildCableTower(-0.74, -0.05, 1.55, 1);
@@ -909,6 +844,27 @@
       rightArm.hand.add(build3DDumbbell());
     } else if (sc === "pushups") {
       addPart(equipGroup, box, padMat, 0, 0.02, 0, 0.85, 0.03, 1.55);
+    } else if (sc === "cable_crunch") {
+      const tower = buildCableTower(0, 0.95, 2.04, -1);
+      attachRopeSystemToTower(tower);
+      addPart(equipGroup, box, padMat, 0, 0.015, -0.55, 0.55, 0.03, 1.1);
+    } else if (sc === "ab_crunch_machine") {
+      buildCableTower(0, -0.8, 1.45, 1);
+      addPart(equipGroup, box, padMat, 0, 0.46, 0.0, 0.4, 0.09, 0.46);
+      addPart(equipGroup, box, padMat, 0, 0.84, -0.28, 0.34, 0.56, 0.08, 0.06);
+      addPart(equipGroup, box, frameMat, 0, 0.23, -0.02, 0.1, 0.46, 0.1);
+      addPart(equipGroup, box, frameMat, 0, 1.12, -0.34, 0.84, 0.06, 0.1);
+      addPart(torso, box, padMat, 0, 0.36, 0.17, 0.32, 0.24, 0.08);
+      [-1, 1].forEach((d) => addPart(torso, cyl, gripMat, d * 0.2, 0.3, 0.19, 0.016, 0.1, 0.016, Math.PI / 2, 0, 0));
+    } else if (sc === "plank") {
+      addPart(equipGroup, box, accentMat, 0, 0.012, 0.0, 0.7, 0.024, 2.0);
+      addPart(equipGroup, box, padMat, 0, 0.026, 0, 0.66, 0.004, 1.96);
+    } else if (sc === "ab_wheel") {
+      addPart(equipGroup, box, accentMat, 0, 0.012, 0.2, 0.7, 0.024, 2.2);
+      abWheel = new THREE.Group(); stageGroup.add(abWheel);
+      addPart(abWheel, cyl, frameMat, 0, 0.09, 0, 0.09, 0.09, 0.09, 0, 0, Math.PI / 2);
+      addPart(abWheel, cyl, chromeMat, 0, 0.09, 0, 0.02, 0.22, 0.02, 0, 0, Math.PI / 2);
+      abWheel.position.set(0, 0, 0.35);
     }
 
     // ------------------------------------------------------------------------
@@ -1068,19 +1024,66 @@
         leftArm.shoulder.rotation.set(-0.75, 0, -1.05); rightArm.shoulder.rotation.set(-0.75, 0, 1.05);
         leftArm.elbow.rotation.x = -1.72; rightArm.elbow.rotation.x = -1.72;
       } else if (sc === "hack_squat") {
-        const slide = p * 0.38;
-        athlete.position.set(0, 0.04, 0.06);
-        pelvis.position.set(0, 0.96 - slide * 0.82, -0.05 - slide * 0.52);
-        torso.rotation.x = -0.52;
-        leftLeg.hip.rotation.x = -0.22 - p * 1.15; rightLeg.hip.rotation.x = -0.22 - p * 1.15;
-        leftLeg.knee.rotation.x = 0.22 + p * 1.65; rightLeg.knee.rotation.x = 0.22 + p * 1.65;
-        if (customSled) customSled.position.set(0, 1.24 - slide * 0.82, -0.26 - slide * 0.52);
+        const A = 0.6, sl = p * 0.62;
+        athlete.position.set(0, 0, 0);
+        pelvis.position.set(0, 0.97 - sl * Math.cos(A), -0.1 + sl * Math.sin(A));
+        torso.rotation.x = -A;
+        leftLeg.hip.rotation.x = -0.1 - p * 1.35; rightLeg.hip.rotation.x = -0.1 - p * 1.35;
+        leftLeg.knee.rotation.x = 0.1 + p * 1.65; rightLeg.knee.rotation.x = 0.1 + p * 1.65;
+        leftArm.shoulder.rotation.set(-0.35, 0, -0.18); rightArm.shoulder.rotation.set(-0.35, 0, 0.18);
+        leftArm.elbow.rotation.x = -0.9; rightArm.elbow.rotation.x = -0.9;
+        if (customSled) customSled.position.set(0, 1.3 - sl * Math.cos(A), -0.42 + sl * Math.sin(A));
       } else if (sc === "leg_press") {
-        athlete.position.set(0, 0.44, -0.18);
-        athlete.rotation.x = -0.82;
-        leftLeg.hip.rotation.x = -0.45 - p * 0.85; rightLeg.hip.rotation.x = -0.45 - p * 0.85;
-        leftLeg.knee.rotation.x = 0.18 + p * 1.48; rightLeg.knee.rotation.x = 0.18 + p * 1.48;
-        if (customSled) customSled.position.set(0, 1.18 - p * 0.34, 0.68 - p * 0.32);
+        // pelvis = pivot; piciorul se rezolvă prin IK astfel încât tălpile să atingă placa pe șine
+        const body = -0.82, a = 0.44, b = 0.46;
+        athlete.position.set(0, 0.52, -0.2); athlete.rotation.x = body; pelvis.position.set(0, 0, 0);
+        const H = { y: 0.493, z: -0.171 }, D = 0.86 - p * 0.36, dir = 0.7071;
+        const T = { y: H.y + dir * (D - 0.03), z: H.z + dir * (D - 0.03) };
+        const dy = T.y - H.y, dz = T.z - H.z, d = Math.min(Math.hypot(dy, dz), a + b - 0.004);
+        const phi = Math.atan2(dz, -dy);
+        const al = Math.acos((a * a + d * d - b * b) / (2 * a * d)), be = Math.acos((b * b + d * d - a * a) / (2 * b * d));
+        const th1 = phi + al, th2 = phi - be;
+        leftLeg.hip.rotation.x = -th1 - body; rightLeg.hip.rotation.x = -th1 - body;
+        leftLeg.knee.rotation.x = th1 - th2; rightLeg.knee.rotation.x = th1 - th2;
+        leftArm.shoulder.rotation.set(-0.2, 0, -0.5); rightArm.shoulder.rotation.set(-0.2, 0, 0.5);
+        if (customSled) customSled.position.set(0, H.y + dir * D, H.z + dir * D);
+      } else if (sc === "cable_crunch") {
+        athlete.position.set(0, 0, -0.2);
+        pelvis.position.set(0, 0.5, 0);
+        leftLeg.knee.rotation.x = 1.55; rightLeg.knee.rotation.x = 1.55;
+        torso.rotation.x = 0.1 + p * 1.0;
+        leftArm.shoulder.rotation.set(-2.2, 0, -0.3); rightArm.shoulder.rotation.set(-2.2, 0, 0.3);
+        leftArm.elbow.rotation.x = -2.3; rightArm.elbow.rotation.x = -2.3;
+      } else if (sc === "hanging_leg_raise") {
+        pelvis.position.set(0, 1.2, 0);
+        pelvis.rotation.x = -p * 0.35;
+        leftArm.shoulder.rotation.set(-3.0, 0, -0.3); rightArm.shoulder.rotation.set(-3.0, 0, 0.3);
+        leftArm.elbow.rotation.x = -0.05; rightArm.elbow.rotation.x = -0.05;
+        leftLeg.hip.rotation.x = -0.08 - p * 1.4; rightLeg.hip.rotation.x = -0.08 - p * 1.4;
+        leftLeg.knee.rotation.x = 0.15 + p * 0.5; rightLeg.knee.rotation.x = 0.15 + p * 0.5;
+      } else if (sc === "ab_crunch_machine") {
+        pelvis.position.set(0, 0.56, -0.02);
+        leftLeg.hip.rotation.x = -1.45; rightLeg.hip.rotation.x = -1.45;
+        leftLeg.knee.rotation.x = 1.45; rightLeg.knee.rotation.x = 1.45;
+        torso.rotation.x = 0.06 + p * 0.78;
+        leftArm.shoulder.rotation.set(-0.75, 0, -0.3); rightArm.shoulder.rotation.set(-0.75, 0, 0.3);
+        leftArm.elbow.rotation.x = -2.0; rightArm.elbow.rotation.x = -2.0;
+      } else if (sc === "plank") {
+        athlete.position.set(0, 0.27 + p * 0.012, 0.1);
+        athlete.rotation.x = Math.PI / 2 - 0.2;
+        leftArm.shoulder.rotation.set(-1.45, 0, -0.08); rightArm.shoulder.rotation.set(-1.45, 0, 0.08);
+        leftArm.elbow.rotation.x = -1.5; rightArm.elbow.rotation.x = -1.5;
+      } else if (sc === "ab_wheel") {
+        const phi = p * 1.15;
+        athlete.position.set(0, 0.06, -0.55);
+        athlete.rotation.x = phi;
+        pelvis.position.set(0, 0.5, 0);
+        leftLeg.knee.rotation.x = 1.57 - phi; rightLeg.knee.rotation.x = 1.57 - phi;
+        torso.rotation.x = 0.1 * (1 - p);
+        const psi = p * 1.3;
+        leftArm.shoulder.rotation.set(-psi - phi, 0, -0.08); rightArm.shoulder.rotation.set(-psi - phi, 0, 0.08);
+        leftArm.elbow.rotation.x = -0.05; rightArm.elbow.rotation.x = -0.05;
+        if (abWheel) { stageGroup.updateMatrixWorld(true); const hp = new THREE.Vector3(); getStagePos(leftArm.hand, hp); abWheel.position.z = hp.z; }
       } else if (sc === "deadlift") {
         const bend = 1.0 - p;
         pelvis.position.set(0, 0.96 - bend * 0.14, -bend * 0.14);
@@ -1153,7 +1156,7 @@
     }
 
     // Unghi optim 3/4 lateral care arată simultan sportivul, mușchii și aparatul!
-    const isSideShowcase = ["straight_arm_pulldown", "tricep_pushdown", "face_pull", "overhead_tricep_ext", "seated_cable_row", "bench_press", "incline_press", "chest_press_machine", "hack_squat", "leg_press", "leg_extension", "seated_leg_curl", "lying_leg_curl", "deadlift", "hyperextension", "preacher_curl"].includes(sc);
+    const isSideShowcase = ["straight_arm_pulldown", "tricep_pushdown", "face_pull", "overhead_tricep_ext", "seated_cable_row", "bench_press", "incline_press", "chest_press_machine", "hack_squat", "leg_press", "leg_extension", "seated_leg_curl", "lying_leg_curl", "deadlift", "hyperextension", "preacher_curl", "cable_crunch", "hanging_leg_raise", "ab_crunch_machine", "plank", "ab_wheel"].includes(sc);
     const isBackShowcase = ["pullup", "lat_pulldown", "rear_delt_fly"].includes(sc);
     const defaultRotY = isSideShowcase ? -1.08 : isBackShowcase ? 2.5 : -0.52;
 
@@ -1214,7 +1217,7 @@
       lastTs = now;
 
       if (!paused) phase += dt * (slowMo ? 1.15 : 2.35);
-      const rep = (1 - Math.cos(phase)) * 0.5;
+      const rep = typeof window.__tevForceRep === "number" ? window.__tevForceRep : (1 - Math.cos(phase)) * 0.5;
 
       applyPose(rep);
       primaryMuscleMat.emissiveIntensity = 0.22 + rep * 0.54;
