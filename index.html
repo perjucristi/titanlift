@@ -3135,33 +3135,76 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
     // ============================================================================
     // 5. SUNET AUDIOCONTEXT, CONFETTI SCURT (1-1.3s), TOAST & CRONOMETRE TIMESTAMP
     // ============================================================================
+    // Context audio partajat, deblocat la primul gest al utilizatorului (iOS nu lasă sunet fără asta)
+    let titanSharedAudioCtx = null;
+    function getTitanAudioCtx() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return null;
+      if (!titanSharedAudioCtx) titanSharedAudioCtx = new AudioCtx();
+      return titanSharedAudioCtx;
+    }
+    function unlockTitanAudio() {
+      try {
+        const ctx = getTitanAudioCtx();
+        if (!ctx) return;
+        if (ctx.state === "suspended") ctx.resume();
+        const buf = ctx.createBuffer(1, 1, 22050);
+        const src = ctx.createBufferSource();
+        src.buffer = buf; src.connect(ctx.destination); src.start(0);
+      } catch (e) {}
+    }
+    ["pointerdown", "touchend", "click"].forEach((evt) => document.addEventListener(evt, unlockTitanAudio, { passive: true }));
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { unlockTitanAudio(); if (state.restEndTime) acquireRestWakeLock(); } });
+
     function playTimerFinishBeep(isPreview = false) {
       try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        const ctx = new AudioCtx();
+        const ctx = getTitanAudioCtx();
+        if (!ctx) return;
         if (ctx.state === "suspended") ctx.resume();
         const now = ctx.currentTime;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "sine";
-        if (isPreview) {
-          osc.frequency.setValueAtTime(660, now);
-          gain.gain.setValueAtTime(0.12, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        // „tă-tă-tăc": trei bipuri scurte, ultimul mai înalt și mai lung
+        const notes = isPreview ? [[660, 0, 0.14]] : [[784, 0, 0.13], [784, 0.19, 0.13], [1175, 0.38, 0.34]];
+        notes.forEach(([freq, at, dur]) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq, now + at);
+          gain.gain.setValueAtTime(0.0001, now + at);
+          gain.gain.exponentialRampToValueAtTime(isPreview ? 0.12 : 0.34, now + at + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + at + dur);
           osc.connect(gain); gain.connect(ctx.destination);
-          osc.start(now); osc.stop(now + 0.14);
-        } else {
-          osc.frequency.setValueAtTime(660, now);
-          osc.frequency.setValueAtTime(880, now + 0.16);
-          gain.gain.setValueAtTime(0.22, now);
-          gain.gain.setValueAtTime(0.02, now + 0.14);
-          gain.gain.setValueAtTime(0.25, now + 0.16);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
-          osc.connect(gain); gain.connect(ctx.destination);
-          osc.start(now); osc.stop(now + 0.42);
+          osc.start(now + at); osc.stop(now + at + dur + 0.02);
+        });
+      } catch (e) {}
+    }
+
+    // Alerte la sfârșitul pauzei: vibrație (Android), notificare de sistem, ecran aprins cât rulează pauza
+    function fireRestFinishAlerts() {
+      try { if (navigator.vibrate) navigator.vibrate([350, 120, 350, 120, 600]); } catch (e) {}
+      try {
+        if ("Notification" in window && Notification.permission === "granted") {
+          const title = "TITANLIFT — Pauza s-a terminat";
+          const opts = { body: "Urmează seria următoare. Hai la treabă!", tag: "titan-rest-done", renotify: true, vibrate: [350, 120, 350, 120, 600], icon: "icons/icon-192.png" };
+          if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
+            navigator.serviceWorker.getRegistration().then((reg) => { if (reg && reg.showNotification) reg.showNotification(title, opts); else new Notification(title, opts); }).catch(() => { try { new Notification(title, opts); } catch (e) {} });
+          } else { new Notification(title, opts); }
         }
       } catch (e) {}
+      releaseRestWakeLock();
+    }
+    let titanRestWakeLock = null;
+    function acquireRestWakeLock() {
+      try {
+        if (navigator.wakeLock && navigator.wakeLock.request && !titanRestWakeLock) {
+          navigator.wakeLock.request("screen").then((l) => { titanRestWakeLock = l; l.addEventListener("release", () => { titanRestWakeLock = null; }); }).catch(() => {});
+        }
+      } catch (e) {}
+    }
+    function releaseRestWakeLock() {
+      try { if (titanRestWakeLock) { titanRestWakeLock.release(); titanRestWakeLock = null; } } catch (e) {}
+    }
+    function requestRestNotificationPermission() {
+      try { if ("Notification" in window && Notification.permission === "default") Notification.requestPermission(); } catch (e) {}
     }
 
     function triggerPRConfettiBurst() {
@@ -3232,6 +3275,7 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
           safeSetItem(STORAGE_KEYS.REST_COMPLETED, "true");
           safeRemoveItem(STORAGE_KEYS.REST_END_TIME);
           if (!state.isRestMuted) playTimerFinishBeep(false);
+          fireRestFinishAlerts();
           showToast(state.isRestMuted ? "00:00 — Pauza s-a încheiat (Mute)." : "00:00 — Pauza s-a încheiat! Urmează seria următoare.");
           if (rClock) {
             rClock.textContent = "00:00";
@@ -3387,10 +3431,7 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
         <section class="card-clean p-5 sm:p-6">
           <div class="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-[#8E8E93]">
-                <i data-lucide="calendar-days" class="w-4 h-4 text-[#FF4D00]"></i>
-                Consistență • Ultimele ${totalDaysToShow} ${totalDaysToShow === 1 ? "zi" : "zile"}
-              </span>
+              <span class="dash-eyebrow">Consistență · ${totalDaysToShow} ${totalDaysToShow === 1 ? "zi" : "zile"}</span>
               <div class="mt-2 flex items-baseline gap-2.5 tabular-nums">
                 <span class="font-display text-4xl sm:text-5xl font-extrabold text-[#F5F5F7] leading-none">${activeDays}</span>
                 <span class="text-xs sm:text-sm font-semibold text-[#8E8E93]">zile active din ${totalDaysToShow} <span class="text-[#FF4D00]">(${pct}%)</span></span>
@@ -3413,8 +3454,7 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
           </div>
 
           <div class="card-divider mt-5 pt-3.5 flex flex-wrap items-center justify-between gap-3 text-[11px] text-[#8E8E93]">
-            <span>Pauză până la intensitate maximă (crește zilnic până la 90 de zile).</span>
-            <div class="flex items-center gap-1.5">
+            <div class="flex items-center gap-1.5 ml-auto">
               <span class="text-[10px]">Mai puțin</span>
               <span class="w-3 h-3 rounded-[3px] bg-[#18181C] border border-white/[0.06] inline-block"></span>
               <span class="w-3 h-3 rounded-[3px] bg-[#FF4D00]/30 inline-block"></span>
@@ -3686,21 +3726,18 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
             <section class="hero-radial-card p-5 sm:p-7 space-y-6">
               <div class="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                  <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#FF4D00]">
-                    <i data-lucide="zap" class="w-3.5 h-3.5"></i>
-                    ${escapeHtml(state.profile.name)} • ${state.profile.bodyWeightKg} kg • IMC ${tdee.bmi}
+                  <span class="dash-eyebrow tabular-nums">
+                    ${escapeHtml(state.profile.name)} · ${state.profile.bodyWeightKg} kg · IMC ${tdee.bmi}
                   </span>
-                  <h2 class="font-display text-3xl sm:text-4xl font-extrabold text-[#F5F5F7] mt-1 tracking-wide uppercase">
+                  <h2 class="dash-title">
                     ${overall.isInitiated ? `Nivel ${overall.level} — ${overall.label}` : "Nivel 0 — Pregătit de Start"}
                   </h2>
                 </div>
                 <div class="flex items-center gap-2">
                   <button type="button" onclick="setActiveTab('nutrition')" class="btn-secondary min-h-[42px]">
-                    <i data-lucide="flame" class="w-4 h-4 text-[#FF4D00]"></i>
                     Menținere
                   </button>
                   <button type="button" onclick="startNewWorkout()" class="btn-primary min-h-[42px]">
-                    <i data-lucide="play" class="w-4 h-4"></i>
                     ${state.activeExercises.length > 0 ? "Continuă" : "Start"}
                   </button>
                 </div>
@@ -3748,8 +3785,7 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
               <div class="card-divider pt-4 space-y-2.5">
                 <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <span class="font-semibold text-[#F5F5F7] inline-flex items-center gap-1.5">
-                    <i data-lucide="footprints" class="w-4 h-4 text-[#FF4D00]"></i>
-                    Pași: <strong class="tabular-nums">${tdee.dailySteps.toLocaleString("ro-RO")}/zi</strong>
+                    Pași · <strong class="tabular-nums">${tdee.dailySteps.toLocaleString("ro-RO")}/zi</strong>
                   </span>
                   <span class="text-[#22C55E] font-bold tabular-nums">+${tdee.stepKcalPerDay} kcal/zi</span>
                 </div>
@@ -3762,11 +3798,7 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
               <section class="lg:col-span-6 card-clean p-5 sm:p-6 space-y-4">
                 <div>
-                  <h3 class="text-lg font-bold text-[#F5F5F7] flex items-center gap-2">
-                    <i data-lucide="award" class="w-5 h-5 text-[#FF4D00]"></i>
-                    Nivel pe Grupe Musculare (1RM)
-                  </h3>
-                  <p class="text-xs text-[#8E8E93] mt-0.5">Selectează o grupă pentru calculatorul predictiv</p>
+                  <h3 class="dash-h3">Nivel pe grupe musculare</h3>
                 </div>
                 <div class="divide-y divide-white/[0.06]">
                   ${analyses.map((a) => {
@@ -3777,9 +3809,7 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
                         <div class="flex items-center justify-between gap-2 mb-2">
                           <div class="flex items-center gap-2">
                             <span class="font-bold text-sm text-[#F5F5F7]">${a.muscle}</span>
-                            <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md ${
-                              a.tierIndex === 0 ? "bg-white/[0.06] text-[#8E8E93]" : a.tierIndex >= 2 ? "bg-[#22C55E]/15 text-[#22C55E]" : "bg-[#FF4D00]/15 text-[#FF4D00]"
-                            }">${a.tier}</span>
+                            <span class="text-[12px] text-[#8E8E93]">${a.tier}</span>
                           </div>
                           <span class="font-display text-xl font-extrabold text-[#F5F5F7] tabular-nums">${a.currentRaw1RM} kg <span class="text-xs text-[#8E8E93] font-sans font-medium">1RM</span></span>
                         </div>
@@ -3797,10 +3827,7 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
 
               <section class="lg:col-span-6 card-clean p-5 sm:p-6 flex flex-col justify-between space-y-5">
                 <div class="space-y-4">
-                  <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-[#FF4D00]">
-                    <i data-lucide="target" class="w-4 h-4"></i>
-                    Predictiv Progres — ${selAnalysis.muscle}
-                  </span>
+                  <span class="dash-eyebrow">Predictiv · ${selAnalysis.muscle}</span>
                   <h3 class="text-xl font-extrabold text-[#F5F5F7]">
                     Cât mai ai până la nivelul următor?
                   </h3>
@@ -3857,11 +3884,7 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
             <section class="card-clean p-5 sm:p-6">
               <div class="flex items-center justify-between mb-4">
                 <div>
-                  <h3 class="text-lg font-bold text-[#F5F5F7] flex items-center gap-2">
-                    <i data-lucide="trending-up" class="w-5 h-5 text-[#FF4D00]"></i>
-                    Evoluția Volumului pe Sesiune
-                  </h3>
-                  <p class="text-xs text-[#8E8E93]">Ultimele ${volBars.length} antrenamente salvate</p>
+                  <h3 class="dash-h3">Volum pe sesiune</h3>
                 </div>
               </div>
               ${volBars.length === 0 ? `
@@ -3930,20 +3953,20 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
                   </div>
                 </div>
 
-                <div class="card-divider pt-5 grid grid-cols-3 gap-4 tabular-nums">
+                <div class="card-divider pt-5 grid grid-cols-3 gap-3 tabular-nums">
                   <div>
                     <span class="text-[11px] text-[#8E8E93] block">Arse din Pași / Zi</span>
-                    <span class="font-display text-3xl font-extrabold text-[#22C55E]">+${tdee.stepKcalPerDay}</span>
+                    <span class="font-display text-2xl font-extrabold text-[#22C55E]">+${tdee.stepKcalPerDay}</span>
                     <span class="text-[11px] text-[#8E8E93] block">kcal / zi</span>
                   </div>
                   <div>
                     <span class="text-[11px] text-[#8E8E93] block">Arse / Lună</span>
-                    <span class="font-display text-3xl font-extrabold text-[#F5F5F7]">${tdee.stepKcalPerMonth.toLocaleString("ro-RO")}</span>
+                    <span class="font-display text-2xl font-extrabold text-[#F5F5F7]">${tdee.stepKcalPerMonth.toLocaleString("ro-RO")}</span>
                     <span class="text-[11px] text-[#8E8E93] block">kcal / 30 zile</span>
                   </div>
                   <div>
                     <span class="text-[11px] text-[#8E8E93] block">Echivalent Grăsime</span>
-                    <span class="font-display text-3xl font-extrabold text-[#FF4D00]">${tdee.monthlyFatBurnedKg} kg</span>
+                    <span class="font-display text-2xl font-extrabold text-[#FF4D00]">${tdee.monthlyFatBurnedKg} kg</span>
                     <span class="text-[11px] text-[#8E8E93] block">pe lună</span>
                   </div>
                 </div>
@@ -4093,7 +4116,7 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
                     <i data-lucide="${state.isWorkoutRunning ? "pause" : "play"}" class="w-4 h-4 ${state.isWorkoutRunning ? "text-[#FF4D00]" : "text-[#22C55E]"}"></i>
                   </button>
                   <div class="min-w-0">
-                    <span class="text-[10px] font-bold uppercase tracking-widest text-[#8E8E93] block">Durată Antrenament</span>
+                    <span class="text-[13px] font-medium text-[#8E8E93] block">Durată</span>
                     <span id="live-workout-clock" class="font-display text-3xl sm:text-4xl font-extrabold text-[#F5F5F7] tabular-nums leading-none">${formatTime(getLiveWorkoutSeconds())}</span>
                   </div>
                 </div>
@@ -4104,7 +4127,6 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
                       <i data-lucide="x" class="w-4 h-4"></i>
                     </button>` : ""}
                   <button type="button" onclick="saveActiveWorkout()" class="btn-primary min-h-[44px] px-4 text-xs">
-                    <i data-lucide="check" class="w-4 h-4"></i>
                     Finalizează
                   </button>
                 </div>
@@ -4115,7 +4137,7 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
                   class="input-premium min-h-[42px] py-2 text-sm font-bold flex-1 min-w-[180px]" placeholder="Titlu antrenament..." />
 
                 <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="text-[10px] font-bold uppercase tracking-wider text-[#8E8E93] mr-1">Pauză:</span>
+                  <span class="text-[13px] text-[#8E8E93] mr-1">Pauză</span>
                   ${[60, 90, 120, 180].map((sec) => `
                     <button type="button" onclick="startRestTimer(${sec})"
                       class="min-h-[40px] px-3 rounded-lg text-xs font-bold tabular-nums transition cursor-pointer ${
@@ -4178,7 +4200,7 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
                               onerror="this.onerror=null;this.src='${FALLBACK_IMAGE}';" />
                           </div>
                           <div class="min-w-0">
-                            <span class="text-[10px] font-bold uppercase tracking-wider text-[#FF4D00] block truncate">${escapeHtml(groupOfExercise(ex))} • ${escapeHtml(ex.equipment)}</span>
+                            <span class="text-[12px] text-[#8E8E93] block truncate">${escapeHtml(groupOfExercise(ex))} · ${escapeHtml(ex.equipment)}</span>
                             <h4 class="text-sm sm:text-base font-bold text-[#F5F5F7] leading-snug line-clamp-2">${escapeHtml(ex.name)}</h4>
                           </div>
                         </div>
@@ -4254,19 +4276,16 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
                       </div>
 
                       <button type="button" onclick="addSetToExercise('${item.id}')" class="btn-secondary w-full min-h-[40px]">
-                        <i data-lucide="plus" class="w-4 h-4 text-[#FF4D00]"></i>
-                        Adaugă Serie
+                        Adaugă serie
                       </button>
                     </section>`;
                 }).join("")}
 
                 <div class="flex flex-wrap gap-3">
                   <button type="button" onclick="openModal('picker')" class="btn-secondary flex-1">
-                    <i data-lucide="plus" class="w-4 h-4 text-[#FF4D00]"></i>
-                    Adaugă un exercițiu
+                    Adaugă exercițiu
                   </button>
                   <button type="button" onclick="saveActiveWorkout()" class="btn-primary flex-1">
-                    <i data-lucide="check" class="w-4 h-4"></i>
                     Finalizează
                   </button>
                 </div>
@@ -4605,9 +4624,8 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
             <!-- Jurnalul Complet de Antrenamente (Consistența e pe Acasă) -->
             <section class="card-clean p-5 sm:p-6 space-y-4">
               <div class="flex items-center justify-between">
-                <h3 class="text-lg font-bold text-[#F5F5F7] flex items-center gap-2">
-                  <i data-lucide="history" class="w-5 h-5 text-[#FF4D00]"></i>
-                  Jurnal Antrenamente (${state.workouts.length})
+                <h3 class="dash-h3">
+                  Istoric (${state.workouts.length})
                 </h3>
               </div>
 
@@ -5136,6 +5154,11 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
       state.restCompleted = false;
       safeSetItem(STORAGE_KEYS.REST_END_TIME, String(state.restEndTime));
       safeSetItem(STORAGE_KEYS.REST_COMPLETED, "false");
+      requestRestNotificationPermission();
+      unlockTitanAudio();
+      acquireRestWakeLock();
+      clearTimeout(window.__titanRestFireTimer);
+      window.__titanRestFireTimer = setTimeout(() => { try { syncAllTimersNow(); } catch (e) {} }, sec * 1000 + 60);
       persistAllState();
       renderApp();
     };
@@ -5143,6 +5166,8 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
     window.adjustRestTimer = function (deltaSec) {
       if (!state.restEndTime) return;
       state.restEndTime = Math.max(Date.now() + 1000, state.restEndTime + deltaSec * 1000);
+      clearTimeout(window.__titanRestFireTimer);
+      window.__titanRestFireTimer = setTimeout(() => { try { syncAllTimersNow(); } catch (e) {} }, Math.max(0, state.restEndTime - Date.now()) + 60);
       const newRem = Math.max(1, Math.ceil((state.restEndTime - Date.now()) / 1000));
       if (newRem > state.restTargetSeconds) state.restTargetSeconds = newRem;
       safeSetItem(STORAGE_KEYS.REST_END_TIME, String(state.restEndTime));
@@ -5150,6 +5175,8 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
     };
 
     window.stopRestTimer = function () {
+      clearTimeout(window.__titanRestFireTimer);
+      releaseRestWakeLock();
       state.restEndTime = null;
       state.restCompleted = true;
       safeRemoveItem(STORAGE_KEYS.REST_END_TIME);
@@ -5954,11 +5981,7 @@ if (typeof exportTitanPublicStats === "function") exportTitanPublicStats(false);
     <div class="anatomy-card">
       <div class="anatomy-header">
         <div>
-          <div style="display:flex;align-items:center;gap:8px;">
-            <i data-lucide="scan-line" style="width:17px;height:17px;color:#FF4D00;stroke-width:1.75;"></i>
-            <h3 style="font-size:15px;font-weight:700;color:#F5F5F7;margin:0;letter-spacing:-0.01em;">Scanner Anatomic de Forță</h3>
-          </div>
-          <p style="font-size:12px;color:#8E8E93;margin:3px 0 0;">${subtitleText}</p>
+          <h3 class="dash-h3" style="margin:0;">Scanner anatomic</h3>
         </div>
 
         <div class="anatomy-header-controls">

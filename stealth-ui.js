@@ -680,7 +680,7 @@
     if (typeof state === "undefined" || state.activeTab !== "studio" || !Array.isArray(state.workouts) || !state.workouts.length) return;
     for (const sec of document.querySelectorAll("main section.card-clean")) {
       if (sec.dataset.tsuiJournal === "true") continue;
-      if (!(sec.querySelector("h3")?.textContent || "").includes("Jurnal Antrenamente")) continue;
+      { const ht = sec.querySelector("h3")?.textContent || ""; if (!(ht.includes("Istoric (") || ht.includes("Jurnal Antrenamente"))) continue; }
       const oldList = sec.querySelector(".divide-y");
       if (!oldList) continue;
       sec.dataset.tsuiJournal = "true";

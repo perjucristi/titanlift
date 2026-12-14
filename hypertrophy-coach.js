@@ -589,9 +589,7 @@
     card.innerHTML = `
       <div class="thc-vol-head">
         <div>
-          <span class="thc-kicker">⚡ Coach de Hipertrofie</span>
-          <h3 class="thc-title">Volum Săptămânal pe Grupe</h3>
-          <p class="thc-sub">Serii de lucru (fără încălzire W) • Reper tipic hipertrofie: 10–20 serii/săpt.</p>
+          <h3 class="thc-title">Volum săptămânal</h3>
         </div>
         <div class="thc-seg" role="tablist" aria-label="Interval volum">
           <button type="button" class="thc-seg-btn ${weeklyWindowMode === "7d" ? "active" : ""}" data-thc-win="7d">Ultimele 7 zile</button>

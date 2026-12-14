@@ -862,10 +862,7 @@
     card.innerHTML = `
       <div class="tpro-command-grid">
         <div>
-          <span class="tpro-kicker">
-            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
-            Titan Readiness & Focus Azi
-          </span>
+          <span class="tpro-kicker">Readiness</span>
 
           <div class="tpro-readiness-row">
             <div class="tpro-gauge-wrap">
