@@ -300,10 +300,10 @@
   function buildDualAnatomySVGString(primaryZones, secondaryZones, widthPx = 430, heightPx = 420) {
     const styleFor = (zoneId) => {
       if (primaryZones.has(zoneId)) {
-        return `fill="url(#tvc-prim)" stroke="#FFA18C" stroke-width="1.15"`;
+        return `fill="url(#tvc-prim)" stroke="#000" stroke-opacity="0.35" stroke-width="1"`;
       }
       if (secondaryZones.has(zoneId)) {
-        return `fill="url(#tvc-sec)" stroke="#FF9B7A" stroke-width="0.9" fill-opacity="0.82"`;
+        return `fill="url(#tvc-sec)" stroke="#000" stroke-opacity="0.35" stroke-width="0.9"`;
       }
       return `fill="url(#tvc-idle)" stroke="#161820" stroke-width="0.85"`;
     };
@@ -320,14 +320,13 @@
             <stop offset="0%" stop-color="#5B6577" />
             <stop offset="100%" stop-color="#373E4B" />
           </linearGradient>
-          <linearGradient id="tvc-prim" x1="15%" y1="0%" x2="85%" y2="100%">
-            <stop offset="0%" stop-color="#FF6B35" />
-            <stop offset="48%" stop-color="#FF3B1F" />
-            <stop offset="100%" stop-color="#C81422" />
+          <linearGradient id="tvc-prim" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#C8F031" />
+            <stop offset="100%" stop-color="#C8F031" />
           </linearGradient>
-          <linearGradient id="tvc-sec" x1="15%" y1="0%" x2="85%" y2="100%">
-            <stop offset="0%" stop-color="#FF9666" />
-            <stop offset="100%" stop-color="#C94B2B" />
+          <linearGradient id="tvc-sec" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#7C9420" />
+            <stop offset="100%" stop-color="#7C9420" />
           </linearGradient>
         </defs>
 
@@ -918,8 +917,8 @@
       summary.newPRs.length > 0
         ? `
           <div class="tvc-pr-card">
-            <div style="font-size:11px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:#22C55E;margin-bottom:6px;">
-              🏆 Recorduri Noi Doborâte (${summary.newPRs.length})
+            <div style="font-size:11px;font-weight:800;color:#8E8E93;margin-bottom:6px;">
+              Recorduri noi (${summary.newPRs.length})
             </div>
             ${summary.newPRs
               .slice(0, 5)
@@ -927,7 +926,7 @@
                 (pr) => `
               <div class="tvc-row">
                 <span class="tvc-row-name">${esc(pr.name)}</span>
-                <span class="tvc-row-val" style="color:#22C55E;">${esc(pr.text)}</span>
+                <span class="tvc-row-val" style="color:var(--sk-accent,#C8F031);">${esc(pr.text)}</span>
               </div>`
               )
               .join("")}
@@ -935,15 +934,15 @@
         `
         : `
           <div class="tvc-list-card">
-            <div style="font-size:11px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:#FF7A40;margin-bottom:6px;">
-              🔥 Rezumat Exerciții (${summary.exercisesCount})
+            <div style="font-size:11px;font-weight:800;color:#8E8E93;margin-bottom:6px;">
+              Exerciții (${summary.exercisesCount})
             </div>
             ${summary.topExercises
               .map(
                 (ex) => `
               <div class="tvc-row">
                 <span class="tvc-row-name">${esc(ex.name)}</span>
-                <span class="tvc-row-val" style="color:#FF7A40;">${esc(ex.bestText)}</span>
+                <span class="tvc-row-val">${esc(ex.bestText)}</span>
               </div>`
               )
               .join("")}
@@ -959,19 +958,19 @@
     overlay.innerHTML = `
       <div class="tvc-container">
         <div class="tvc-topbar">
-          <span class="tvc-pill">🔥 Sesiune Finalizată</span>
+          <span class="tvc-pill">Sesiune finalizată</span>
           <button type="button" class="tvc-close-btn" id="tvc-close-x" aria-label="Închide">×</button>
         </div>
 
         <div class="tvc-hero">
           <h2 class="tvc-title">${esc(summary.title)}</h2>
-          <div class="tvc-subtitle">${esc(summary.dateLabel)} • ${esc(summary.tonnageNote)}</div>
+          <div class="tvc-subtitle">${esc(summary.dateLabel)}</div>
         </div>
 
         <div class="tvc-grid">
           <div class="tvc-stat-card">
             <span class="tvc-stat-label">Volum Total</span>
-            <span class="tvc-stat-val" style="color:#FF4D00;">${summary.totalVolumeKg.toLocaleString("ro-RO")} <span style="font-size:15px;color:#8E8E93;">kg</span></span>
+            <span class="tvc-stat-val">${summary.totalVolumeKg.toLocaleString("ro-RO")} <span style="font-size:15px;color:#8E8E93;">kg</span></span>
           </div>
           <div class="tvc-stat-card">
             <span class="tvc-stat-label">Durată</span>
@@ -983,8 +982,8 @@
           </div>
           <div class="tvc-stat-card">
             <span class="tvc-stat-label">${summary.newPRs.length > 0 ? "Recorduri Noi" : "Exerciții"}</span>
-            <span class="tvc-stat-val" style="color:${summary.newPRs.length > 0 ? "#22C55E" : "#F5F5F7"};">
-              ${summary.newPRs.length > 0 ? `${summary.newPRs.length} PR 🏆` : summary.exercisesCount}
+            <span class="tvc-stat-val" style="color:${summary.newPRs.length > 0 ? "var(--sk-accent,#C8F031)" : "#F5F5F7"};">
+              ${summary.newPRs.length > 0 ? `${summary.newPRs.length} PR` : summary.exercisesCount}
             </span>
           </div>
         </div>
@@ -1006,10 +1005,10 @@
 
         <div class="tvc-actions">
           <button type="button" class="tvc-btn-share" id="tvc-share-png">
-            📸 Salvează / Trimite Card PNG (Story)
+            Salvează card (PNG)
           </button>
           <button type="button" class="tvc-btn-done" id="tvc-done-btn">
-            Înapoi în Aplicație
+            Gata
           </button>
         </div>
       </div>

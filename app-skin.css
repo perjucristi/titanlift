@@ -572,3 +572,19 @@ html body .submuscle-badge:not(#_) { background: transparent !important; border:
 html body .submuscle-badge svg, html body .submuscle-badge i { display: none !important; }
 html body .submuscle-badge * { color: var(--sk-t2) !important; font-weight: 500 !important; }
 html body #modal-root .alt-title span, html body #modal-root [class*="alt-"] [style*="FF4D00"] { color: var(--sk-t1) !important; }
+
+/* v11 — ecranul de victorie după antrenament: plat, negru, accent volt */
+html body #titan-victory-overlay:not(#_) { background: #000 !important; background-image: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+html body #titan-victory-overlay :is(.tvc-stat-card, .tvc-anatomy-card, .tvc-list-card, .tvc-pr-card):not(#_) { background: var(--sk-s1) !important; background-image: none !important; border: 0 !important; box-shadow: none !important; border-radius: 16px !important; }
+html body #titan-victory-overlay .tvc-pill:not(#_) { background: transparent !important; border: 0 !important; color: var(--sk-t2) !important; padding: 0 !important; letter-spacing: 0 !important; text-transform: none !important; font-size: 14px !important; font-weight: 500 !important; }
+html body #titan-victory-overlay .tvc-title:not(#_) { font-family: -apple-system, "SF Pro Display", system-ui, sans-serif !important; text-transform: none !important; letter-spacing: -0.02em !important; font-weight: 700 !important; font-size: 30px !important; text-shadow: none !important; }
+html body #titan-victory-overlay .tvc-subtitle:not(#_) { color: var(--sk-t2) !important; }
+html body #titan-victory-overlay .tvc-stat-label:not(#_) { color: var(--sk-t2) !important; text-transform: none !important; letter-spacing: 0 !important; font-weight: 500 !important; font-size: 13px !important; }
+html body #titan-victory-overlay .tvc-stat-val:not(#_) { font-family: -apple-system, "SF Pro Display", system-ui, sans-serif !important; font-weight: 700 !important; font-variant-numeric: tabular-nums; letter-spacing: -0.02em !important; }
+html body #titan-victory-overlay .tvc-chip:not(#_) { background: transparent !important; border: 0 !important; color: var(--sk-t2) !important; padding: 0 8px 0 0 !important; font-weight: 500 !important; font-variant-numeric: tabular-nums; }
+html body #titan-victory-overlay .tvc-row:not(#_) { border-color: var(--sk-hair) !important; }
+html body #titan-victory-overlay .tvc-row-val:not(#_) { font-family: -apple-system, system-ui, sans-serif !important; font-variant-numeric: tabular-nums; font-weight: 600 !important; }
+html body #titan-victory-overlay .tvc-btn-share:not(#_) { background: #fff !important; color: #000 !important; background-image: none !important; box-shadow: none !important; border: 0 !important; border-radius: 14px !important; }
+html body #titan-victory-overlay .tvc-btn-done:not(#_) { background: var(--sk-s2) !important; color: var(--sk-t1) !important; border: 0 !important; box-shadow: none !important; border-radius: 14px !important; }
+html body #titan-victory-overlay .tvc-close-btn:not(#_) { background: var(--sk-s2) !important; border: 0 !important; color: var(--sk-t1) !important; }
+html body #titan-victory-overlay :is(.tvc-container, .tvc-hero)::before, html body #titan-victory-overlay :is(.tvc-container, .tvc-hero)::after { display: none !important; }
