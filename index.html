@@ -2955,6 +2955,22 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
       return r === 1 ? rm : rm / (1 + r / 30);
     }
 
+    // Exerciții la care stiva se împarte pe 2 părți (cabluri duble, aductori/abductori): se propun automat în modul ÷2
+    function isSplitLoadExercise(ex) {
+      if (!ex) return false;
+      const t = `${ex.id || ""} ${ex.name || ""} ${ex.equipment || ""}`.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      return /scripete dublu|crossover|aductor|adductor|abductor/.test(t);
+    }
+    // Factor de „corectitudine" pentru nivel: greutatea afișată rămâne cea introdusă, dar nivelul anatomic
+    // folosește încărcarea reală (÷2 pe cabluri/aparate duble) și o ajustare pentru izolări vs. praguri calibrate pe compuse.
+    function strengthLevelFactor(ex, item, s, muscle) {
+      let f = 1;
+      const alreadyHalved = (item && item.loadDiv === 2) || (s && s.weightEntered != null);
+      if (!alreadyHalved && isSplitLoadExercise(ex)) f *= 0.5;
+      if (ex && ex.isCompound === false && ["Piept", "Spate", "Picioare", "Umeri"].includes(muscle)) f *= 0.6;
+      return f;
+    }
+
     function analyzeMuscleStrength(muscle, repTarget = 8) {
       const p = state.profile || { sex: "Masculin", bodyWeightKg: 80 };
       const sexFactor = p.sex === "Feminin" ? 0.7 : 1.0;
@@ -2977,11 +2993,11 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
           (item.sets || []).forEach((s) => {
             if (!s.completed || s.weight <= 0 || s.reps <= 0) return;
             if (!lastTrained || new Date(w.date) > new Date(lastTrained)) lastTrained = w.date;
-            const rm = calculateEpley1RM(s.weight, s.reps);
+            const rm = calculateEpley1RM(s.weight * strengthLevelFactor(ex, item, s, muscle), s.reps);
             if (rm > best1RM) {
               best1RM = rm;
               bestExerciseName = ex.name;
-              bestSetText = `${s.weight} kg × ${s.reps} rep`;
+              bestSetText = `${s.weightEntered != null ? s.weightEntered : s.weight} kg × ${s.reps} rep`;
             }
           });
         });
@@ -5218,11 +5234,13 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
     };
 
     window.addExerciseToWorkout = function (exId, switchToTracker = false) {
-      state.activeExercises.push({
+      const newWex = {
         id: `wex-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         exerciseId: exId,
         sets: [{ id: `s-${Date.now()}-1`, setNumber: 1, setType: "N", weight: 0, reps: 8, rpe: 8, completed: false }]
-      });
+      };
+      try { if (isSplitLoadExercise(state.exercises.find((e) => e.id === exId))) newWex.loadDiv = 2; } catch (e) {}
+      state.activeExercises.push(newWex);
       ensureWorkoutTimerStarted();
       state.activeModal = null;
       if (switchToTracker) state.activeTab = "tracker";

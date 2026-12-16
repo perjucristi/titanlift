@@ -6,7 +6,17 @@ export function createAthlete(THREE, { matFor, skinMat, shortsMat, darkSkinMat, 
   const box = new THREE.BoxGeometry(1, 1, 1);
   const dark = darkSkinMat || skinMat;
 
+  // Mușchii sunt volume „lipite" de corp, nu baloane: aplatizăm adâncimea (umflătura) și subțiem ușor lățimea.
+  const MUSCLE_FLATTEN = { x: 0.86, y: 0.96, z: 0.5 };   // trunchi: lipit de corp
+  const LIMB_FLATTEN = { x: 0.88, y: 0.98, z: 0.82 };    // membre: mușchiul rămâne vizibil peste cilindrul membrului
+  let torsoRef = null;
   const add = (parent, geo, mat, x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) => {
+    const isMuscle = geo === sph && mat !== skinMat && mat !== dark && mat !== shortsMat && mat !== hairMat;
+    if (isMuscle) {
+      const F = parent === torsoRef ? MUSCLE_FLATTEN : LIMB_FLATTEN;
+      sx *= F.x; sy *= F.y; sz *= F.z;
+      if (parent === torsoRef) z -= (sz / F.z - sz) * Math.sign(z || 0) * 0.35;
+    }
     const m = new THREE.Mesh(geo, mat);
     m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.rotation.set(rx, ry, rz);
     parent.add(m);
@@ -36,6 +46,7 @@ export function createAthlete(THREE, { matFor, skinMat, shortsMat, darkSkinMat, 
   const torso = new THREE.Group();
   torso.position.set(0, 0.08, 0);
   pelvis.add(torso);
+  torsoRef = torso;
 
   // talie îngustă -> cutie toracică largă -> umeri
   const TORSO = [[0.54, 0.05], [0.5, 0.11], [0.46, 0.165], [0.38, 0.186], [0.3, 0.176], [0.2, 0.15], [0.1, 0.128], [0.0, 0.124]];
@@ -101,9 +112,9 @@ export function createAthlete(THREE, { matFor, skinMat, shortsMat, darkSkinMat, 
     shoulder.position.set(side * 0.272, 0.43, 0);
     torso.add(shoulder);
     // deltoid cu 3 capete (mare, rotunjit)
-    add(shoulder, sph, matFor("delt_front"), side * 0.012, 0.006, 0.036, 0.066, 0.078, 0.056);
-    add(shoulder, sph, matFor("delt_side", "delt_side_back"), side * 0.034, 0.004, 0, 0.07, 0.086, 0.062);
-    add(shoulder, sph, matFor("delt_rear"), side * 0.012, 0.006, -0.036, 0.064, 0.074, 0.054);
+    add(shoulder, sph, matFor("delt_front"), side * 0.012, 0.006, 0.036, 0.05, 0.064, 0.044);
+    add(shoulder, sph, matFor("delt_side", "delt_side_back"), side * 0.034, 0.004, 0, 0.052, 0.072, 0.05);
+    add(shoulder, sph, matFor("delt_rear"), side * 0.012, 0.006, -0.036, 0.048, 0.062, 0.042);
     add(shoulder, lathe(ARM_UP, 22), skinMat, side * 0.012, 0, 0);
     add(shoulder, sph, matFor("biceps"), side * 0.012, -0.145, 0.03, 0.052, 0.098, 0.044); // biceps cu "peak"
     add(shoulder, sph, matFor("triceps"), side * 0.012, -0.135, -0.032, 0.05, 0.115, 0.046);
