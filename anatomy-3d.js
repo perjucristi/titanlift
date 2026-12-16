@@ -10,6 +10,8 @@
 
   const THREE_URL = "https://cdn.jsdelivr.net/npm/three@0.160.0/+esm";
   const BODY_URL = "./body-builder.js";
+  const GLTF_URL = "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js/+esm";
+  const MODEL_URL = "./models/body-scan.glb"; // corp modelat în Blender; dacă nu se încarcă, rămâne corpul procedural
   // zonele anatomice din constructorul de corp -> cele 7 grupe din aplicație
   const ZONE_GROUP = {
     chest_upper: "Piept", chest_mid: "Piept", chest_lower: "Piept",
@@ -72,21 +74,37 @@
         const baseDark = new T.MeshStandardMaterial({ color: new T.Color(0x1b1c23), roughness: 0.8, metalness: 0.05 });
         const matFor = (...zones) => { const g = ZONE_GROUP[zones[0]]; return g ? mats[g] : base; };
 
-        const body = bodyMod.createAthlete(T, { matFor, skinMat: base, shortsMat: baseDark, darkSkinMat: baseDark, hairMat: baseDark });
-        // poziție de scanare: brațe ușor depărtate ca să se vadă biceps/triceps, palmele spre corp
-        body.leftArm.shoulder.rotation.set(0, 0, -0.26); body.rightArm.shoulder.rotation.set(0, 0, 0.26);
-        body.leftArm.elbow.rotation.x = -0.18; body.rightArm.elbow.rotation.x = -0.18;
-        body.leftLeg.hip.rotation.z = -0.05; body.rightLeg.hip.rotation.z = 0.05;
-
         const pivot = new T.Group();
-        pivot.add(body.athlete);
-        scene.add(pivot);
         const meshes = [];
-        body.athlete.traverse((o) => {
-          if (!o.isMesh) return;
-          const g = o.material && o.material.userData && o.material.userData.group;
-          if (g) { o.userData.group = g; meshes.push(o); }
-        });
+        let loadedModel = false;
+        try {
+          const { GLTFLoader } = await import(GLTF_URL);
+          const gltf = await new GLTFLoader().loadAsync(MODEL_URL);
+          gltf.scene.traverse((o) => {
+            if (!o.isMesh) return;
+            const nm = (o.material && o.material.name || "").replace(/^Z_/, "").replace(/\.\d+$/, "");
+            if (GROUP_NAMES.includes(nm)) { o.material = mats[nm]; o.userData.group = nm; meshes.push(o); }
+            else if (nm === "Shorts") o.material = baseDark;
+            else o.material = base;
+          });
+          pivot.add(gltf.scene);
+          loadedModel = meshes.length >= 5;
+        } catch (e) { console.warn("[anatomy-3d] model Blender indisponibil, folosesc corpul procedural:", e && e.message); }
+        if (!loadedModel) {
+          pivot.clear(); meshes.length = 0;
+          const body = bodyMod.createAthlete(T, { matFor, skinMat: base, shortsMat: baseDark, darkSkinMat: baseDark, hairMat: baseDark });
+          // poziție de scanare: brațe ușor depărtate ca să se vadă biceps/triceps, palmele spre corp
+          body.leftArm.shoulder.rotation.set(0, 0, -0.26); body.rightArm.shoulder.rotation.set(0, 0, 0.26);
+          body.leftArm.elbow.rotation.x = -0.18; body.rightArm.elbow.rotation.x = -0.18;
+          body.leftLeg.hip.rotation.z = -0.05; body.rightLeg.hip.rotation.z = 0.05;
+          pivot.add(body.athlete);
+          body.athlete.traverse((o) => {
+            if (!o.isMesh) return;
+            const g = o.material && o.material.userData && o.material.userData.group;
+            if (g) { o.userData.group = g; meshes.push(o); }
+          });
+        }
+        scene.add(pivot);
 
         st = { renderer: null, scene, camera, pivot, meshes, mats, rotY: 0, targetY: 0, host: null, raf: 0,
                active: null, drag: null, ro: null };
