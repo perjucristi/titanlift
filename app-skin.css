@@ -593,3 +593,22 @@ html body #titan-victory-overlay :is(.tvc-container, .tvc-hero)::before, html bo
 html body .kg-step:not(#_) { flex: 0 0 auto; width: 30px; height: 42px; border: 0 !important; border-radius: 10px !important; background: var(--sk-s2) !important; color: var(--sk-t1) !important; font: 500 20px/1 -apple-system, system-ui, sans-serif; display: flex; align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 html body .kg-step:active { transform: scale(.94); background: #2A2A2F !important; }
 html body .kg-stepper .input-premium { min-width: 0; }
+
+/* v13 — finisaje: resturi portocalii -> accent volt sau gri neutru */
+html body .tsui-ico-orange:not(#_), html body .tsui-ico-amber:not(#_) { color: var(--sk-t2) !important; stroke: currentColor !important; }
+html body .smart-prop-start-btn:not(#_) { background: #fff !important; color: #000 !important; border: 0 !important; box-shadow: none !important; }
+html body .smart-prop-ex-sep:not(#_) { color: var(--sk-t2) !important; }
+html body .thc-fill:not(#_) { background: var(--sk-accent) !important; background-image: none !important; box-shadow: none !important; }
+html body main .rounded-t-lg.bg-\[\#FF4D00\]:not(#_) { background: var(--sk-accent) !important; }
+html body .tsui-nutri-dot:not(#_) { background: var(--sk-accent) !important; }
+html body .twt-kicker:not(#_) { color: var(--sk-t2) !important; text-transform: none !important; letter-spacing: 0 !important; font-weight: 500 !important; font-size: 13px !important; }
+html body .twt-seg-btn.active:not(#_) { background: #fff !important; color: #000 !important; }
+html body .twt-kpi-val:not(#_) { color: var(--sk-t1) !important; }
+html body .tpro-radar-readout strong:not(#_) { color: var(--sk-t1) !important; }
+html body main svg.lucide[class*="text-[#FF4D00]"], html body main svg.lucide[class*="text-[#22C55E]"], html body main svg.lucide[class*="text-[#F59E0B]"] { color: var(--sk-t2) !important; }
+html body main svg.lucide.lucide-droplets { color: var(--sk-t2) !important; }
+html body .tpro-theme-btn.is-active:not(#_) { border-color: #fff !important; }
+html body main strong[style*="FF4D00"], html body main span[style*="color:#FF4D00"] { color: var(--sk-t1) !important; }
+html body main strong[style*="--sk-accent"]:not(#_) { color: var(--sk-t1) !important; }
+html body { --tp-accent-bright: #C8F031; --tp-accent-deep: #AECF27; }
+html body .tpro-radar-svg polygon[style*="drop-shadow"] { filter: none !important; }

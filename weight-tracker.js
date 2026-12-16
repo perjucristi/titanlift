@@ -171,7 +171,7 @@
     style.textContent = `
       .twt-card {
         background:
-          radial-gradient(ellipse 75% 50% at 100% 0%, rgba(255, 77, 0, 0.07) 0%, transparent 65%),
+          radial-gradient(ellipse 75% 50% at 100% 0%, rgba(200, 240, 49, 0.07) 0%, transparent 65%),
           #111114;
         border: 1px solid rgba(255, 255, 255, 0.075);
         border-radius: 20px;
@@ -196,7 +196,7 @@
         font-weight: 800;
         text-transform: uppercase;
         letter-spacing: 0.1em;
-        color: #FF4D00;
+        color: var(--sk-accent,#C8F031);
       }
       .twt-title {
         font-size: 18px;
@@ -231,7 +231,7 @@
         transition: background-color 150ms ease, color 150ms ease;
       }
       .twt-seg-btn.active {
-        background: #FF4D00;
+        background: var(--sk-accent,#C8F031);
         color: #FFFFFF;
       }
 
@@ -263,7 +263,7 @@
         font-weight: 600;
         outline: none;
       }
-      .twt-date-input:focus { border-color: #FF4D00; }
+      .twt-date-input:focus { border-color: var(--sk-accent,#C8F031); }
 
       .twt-weight-stepper {
         display: flex;
@@ -282,7 +282,7 @@
         cursor: pointer;
         font-variant-numeric: tabular-nums;
       }
-      .twt-step-btn:hover { border-color: rgba(255, 77, 0, 0.55); color: #FFF; }
+      .twt-step-btn:hover { border-color: rgba(200, 240, 49, 0.55); color: #FFF; }
       .twt-weight-input {
         flex: 1;
         min-width: 74px;
@@ -299,7 +299,7 @@
         outline: none;
         font-variant-numeric: tabular-nums;
       }
-      .twt-weight-input:focus { border-color: #FF4D00; }
+      .twt-weight-input:focus { border-color: var(--sk-accent,#C8F031); }
 
       /* KPI-uri */
       .twt-kpis {
@@ -346,8 +346,8 @@
         gap: 10px;
         padding: 12px 14px;
         border-radius: 14px;
-        background: linear-gradient(135deg, rgba(255, 77, 0, 0.13) 0%, #17171D 70%);
-        border: 1px solid rgba(255, 77, 0, 0.36);
+        background: linear-gradient(135deg, rgba(200, 240, 49, 0.13) 0%, #17171D 70%);
+        border: 1px solid rgba(200, 240, 49, 0.36);
       }
       .twt-recal-bar.is-synced {
         background: rgba(34, 197, 94, 0.08);
@@ -356,14 +356,14 @@
       .twt-recal-btn {
         padding: 8px 14px;
         border-radius: 11px;
-        background: #FF4D00;
+        background: var(--sk-accent,#C8F031);
         color: #FFFFFF;
         border: none;
         font-size: 12px;
         font-weight: 800;
         cursor: pointer;
         flex-shrink: 0;
-        box-shadow: 0 6px 18px -4px rgba(255, 77, 0, 0.55);
+        box-shadow: 0 6px 18px -4px rgba(200, 240, 49, 0.55);
       }
       .twt-recal-btn:hover { background: #FF621F; }
 
@@ -539,7 +539,7 @@
       chartHTML = `
         <div class="twt-chart-box">
           <div style="font-size:12.5px;color:#A1A1AA;line-height:1.5;">
-            Încă nu ai cântăriri înregistrate. Adaugă prima greutate de azi (preferabil dimineața, în condiții similare) — după câteva zile va apărea <strong style="color:#FF7A40;">linia portocalie a mediei pe 7 zile</strong> care filtrează fluctuațiile normale de apă.
+            Încă nu ai cântăriri înregistrate. Adaugă prima greutate de azi (preferabil dimineața, în condiții similare) — după câteva zile va apărea <strong style="color:#FF7A40;">linia verde a mediei pe 7 zile</strong> care filtrează fluctuațiile normale de apă.
           </div>
         </div>
       `;
@@ -549,7 +549,7 @@
         <div class="twt-chart-box">
           <div class="twt-readout">
             <span>Prima cântărire: <strong style="color:#F5F5F7;">${esc(formatShortRoDate(p.dateKey))}</strong></span>
-            <strong style="color:#FF4D00;">${formatWeight(p.weightKg)} kg</strong>
+            <strong style="color:var(--sk-accent,#C8F031);">${formatWeight(p.weightKg)} kg</strong>
           </div>
           <div style="font-size:11.5px;color:#8E8E93;">
             Adaugă încă o cântărire în altă zi ca să desenez graficul cu linia zilnică și linia mediei pe 7 zile.
@@ -622,14 +622,14 @@
               • Cântar: <strong style="color:#CBD5E1;">${formatWeight(activeC.pt.weightKg)} kg</strong>
               <span style="color:#8E8E93;">(${esc(deltaNote)})</span>
             </span>
-            <strong style="color:#FF4D00;">Medie 7z: ${formatWeight(activeC.pt.avg7)} kg</strong>
+            <strong style="color:var(--sk-accent,#C8F031);">Medie 7z: ${formatWeight(activeC.pt.avg7)} kg</strong>
           </div>
 
           <svg class="twt-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafic evoluție greutate și medie pe 7 zile">
             <defs>
               <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#FF4D00" stop-opacity="0.28" />
-                <stop offset="100%" stop-color="#FF4D00" stop-opacity="0.01" />
+                <stop offset="0%" stop-color="var(--sk-accent,#C8F031)" stop-opacity="0.28" />
+                <stop offset="100%" stop-color="var(--sk-accent,#C8F031)" stop-opacity="0.01" />
               </linearGradient>
             </defs>
 
@@ -650,7 +650,7 @@
             <polyline points="${dailyLine}" fill="none" stroke="rgba(148,163,184,0.45)" stroke-width="1.5" stroke-dasharray="4 3" />
 
             <!-- Linia Mediei pe 7 zile (portocaliu neon) -->
-            <polyline points="${avgLine}" fill="none" stroke="#FF4D00" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"
+            <polyline points="${avgLine}" fill="none" stroke="var(--sk-accent,#C8F031)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"
               style="filter:drop-shadow(0 0 5px rgba(255,77,0,0.6));" />
 
             <!-- Ghidaj vertical pe ziua selectată -->
@@ -667,8 +667,8 @@
                     <circle cx="${c.x.toFixed(1)}" cy="${c.yDaily.toFixed(1)}" r="${isSel ? 4.2 : 2.8}"
                       fill="${isSel ? "#E2E8F0" : "#94A3B8"}" opacity="${isSel ? 1 : 0.72}" />
                     <circle cx="${c.x.toFixed(1)}" cy="${c.yAvg.toFixed(1)}" r="${isSel ? 5.5 : 3.4}"
-                      fill="${isSel ? "#FFFFFF" : "#FF4D00"}"
-                      stroke="${isSel ? "#FF4D00" : "#141419"}"
+                      fill="${isSel ? "#FFFFFF" : "var(--sk-accent,#C8F031)"}"
+                      stroke="${isSel ? "var(--sk-accent,#C8F031)" : "#141419"}"
                       stroke-width="${isSel ? 2.4 : 1.5}" />
                   </g>
                 `;
@@ -687,7 +687,7 @@
 
           <div class="twt-legend">
             <div class="twt-leg-items">
-              <span class="twt-leg-item"><span style="width:12px;height:3px;border-radius:99px;background:#FF4D00;display:inline-block;"></span>Medie 7 zile</span>
+              <span class="twt-leg-item"><span style="width:12px;height:3px;border-radius:99px;background:var(--sk-accent,#C8F031);display:inline-block;"></span>Medie 7 zile</span>
               <span class="twt-leg-item"><span style="width:7px;height:7px;border-radius:99px;background:#94A3B8;display:inline-block;"></span>Cântărire zilnică</span>
             </div>
             <span>Atinge graficul pentru detalii</span>
@@ -779,7 +779,7 @@
         </div>
         <div class="twt-kpi">
           <span class="twt-kpi-lbl">Medie 7 zile</span>
-          <span class="twt-kpi-val" style="color:#FF4D00;">${latest ? `${formatWeight(latest.avg7)} <span style="font-size:13px;color:#8E8E93;">kg</span>` : "—"}</span>
+          <span class="twt-kpi-val" style="color:var(--sk-accent,#C8F031);">${latest ? `${formatWeight(latest.avg7)} <span style="font-size:13px;color:#8E8E93;">kg</span>` : "—"}</span>
           <span class="twt-kpi-sub">${latest ? `din ${latest.windowCount} ${latest.windowCount === 1 ? "zi" : "zile"}` : "Media reală"}</span>
         </div>
         <div class="twt-kpi">
