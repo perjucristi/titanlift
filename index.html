@@ -2971,6 +2971,73 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
       return f;
     }
 
+    // Migrare: recordurile și seturile vechi de la cabluri duble / aparate care se împart la 2 au fost introduse cu greutatea
+    // întreagă a stivei. Le convertim în modelul ÷2 (weight = efectiv, weightEntered = cum a fost introdus), fără a șterge nimic.
+    // Rulează idempotent la fiecare pornire, doar pe antrenamente mai vechi decât prima rulare (cutoff) și neverificate.
+    function migrateSplitLoadRecords() {
+      try {
+        let cutoff = safeGetItem("titan_split_cutoff_v1");
+        if (!cutoff) { cutoff = new Date().toISOString(); safeSetItem("titan_split_cutoff_v1", cutoff); }
+        const cutoffMs = new Date(cutoff).getTime();
+        const exById = {};
+        (state.exercises || []).forEach((e) => { exById[e.id] = e; });
+        const splitIds = new Set((state.exercises || []).filter(isSplitLoadExercise).map((e) => e.id));
+        if (splitIds.size === 0) return;
+
+        const oldEra1RM = {};   // exerciseId -> cel mai bun 1RM din seturile vechi (greutate întreagă)
+        const allSets1RM = {};  // exerciseId -> cel mai bun 1RM efectiv după migrare
+        let changed = 0;
+        const backupWorkouts = JSON.stringify(state.workouts || []);
+
+        (state.workouts || []).forEach((w) => {
+          const isOld = (new Date(w.date).getTime() || 0) < cutoffMs;
+          (w.exercises || []).forEach((it) => {
+            if (!splitIds.has(it.exerciseId)) return;
+            const needs = isOld && it.loadDiv !== 2 && !it.splitChecked;
+            (it.sets || []).forEach((s) => {
+              if (needs && s.weightEntered == null && s.weight > 0) {
+                if (s.completed && s.reps > 0) oldEra1RM[it.exerciseId] = Math.max(oldEra1RM[it.exerciseId] || 0, calculateEpley1RM(s.weight, s.reps));
+                s.weightEntered = s.weight;
+                s.weight = Math.round((s.weight / 2) * 100) / 100;
+                changed++;
+              }
+              if (s.completed && s.weight > 0 && s.reps > 0) allSets1RM[it.exerciseId] = Math.max(allSets1RM[it.exerciseId] || 0, calculateEpley1RM(s.weight, s.reps));
+            });
+            if (needs) { it.loadDiv = 2; it.splitChecked = true; }
+          });
+        });
+
+        // Recordurile salvate separat (titanlift_exercise_prs_v3)
+        let prsRaw = safeGetItem(STORAGE_KEYS.EXERCISE_PRS);
+        let prs = {};
+        try { prs = prsRaw ? JSON.parse(prsRaw) || {} : {}; } catch (e) { prs = {}; }
+        let prsChanged = 0;
+        splitIds.forEach((id) => {
+          const old = prs[id];
+          if (typeof old !== "number" || old <= 0) return;
+          if (prs.__splitFixed && prs.__splitFixed[id]) return;
+          const eraMax = oldEra1RM[id] || 0;
+          const hasSets = allSets1RM[id] > 0;
+          let next = old;
+          if (eraMax > 0) next = Math.max(allSets1RM[id] || 0, old > eraMax * 1.001 ? old : 0);
+          else if (!hasSets) next = old / 2; // record fără istoric în aplicație: era din perioada greutății întregi
+          else return;
+          next = Math.round(next * 10) / 10;
+          if (next !== old) { prs[id] = next; prsChanged++; }
+          prs.__splitFixed = prs.__splitFixed || {};
+          prs.__splitFixed[id] = true;
+        });
+
+        if (changed === 0 && prsChanged === 0) return;
+        if (!safeGetItem("titan_split_backup_v1")) {
+          safeSetItem("titan_split_backup_v1", JSON.stringify({ at: new Date().toISOString(), workouts: backupWorkouts, prs: prsRaw }));
+        }
+        if (prsChanged > 0 || (prs.__splitFixed && Object.keys(prs.__splitFixed).length)) safeSetItem(STORAGE_KEYS.EXERCISE_PRS, JSON.stringify(prs));
+        persistAllState();
+        window.__splitMigrationNote = `Recordurile vechi la cabluri/aparate duble au fost împărțite la 2 (${changed} serii).`;
+      } catch (e) { console.warn("[migrare ÷2]", e && e.message); }
+    }
+
     function analyzeMuscleStrength(muscle, repTarget = 8) {
       const p = state.profile || { sex: "Masculin", bodyWeightKg: 80 };
       const sexFactor = p.sex === "Feminin" ? 0.7 : 1.0;
@@ -5513,6 +5580,7 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
           if (parsed.nutrition) state.nutrition = { ...state.nutrition, ...parsed.nutrition };
           if (Array.isArray(parsed.cardioLogs)) state.cardioLogs = parsed.cardioLogs;
           if (parsed.dataDeInceput) state.startDateKey = parsed.dataDeInceput;
+          migrateSplitLoadRecords();
           persistAllState();
           showToast("Date restaurate din backup JSON.");
           renderApp();
@@ -5570,7 +5638,9 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
     // ============================================================================
     function initTitanLift() {
       hydrateFromStorage();
+      migrateSplitLoadRecords();
       renderApp();
+      if (window.__splitMigrationNote) { const n = window.__splitMigrationNote; window.__splitMigrationNote = null; setTimeout(() => { try { showToast(n); } catch (e) {} }, 1500); }
       startMasterTimerLoop();
     }
 
