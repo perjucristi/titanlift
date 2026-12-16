@@ -1,3 +1,5 @@
+// Notificări push pentru sfârșitul pauzei (handler separat: push-sw.js)
+try { importScripts("./push-sw.js"); } catch (e) {}
 const CACHE_NAME = "titanlift-v23";
 const ASSETS = [
   "./",
