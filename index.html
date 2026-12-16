@@ -3262,10 +3262,14 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
     }
 
     // Alerte la sfârșitul pauzei: vibrație (Android), notificare de sistem, ecran aprins cât rulează pauza
-    function fireRestFinishAlerts() {
+    function fireRestFinishAlerts(lateSec = 0) {
+      // Dacă pauza s-a terminat acum mult timp (aplicația a fost în fundal), notificarea push a anunțat deja: nu repetăm nimic.
+      if (lateSec > 8) { releaseRestWakeLock(); return; }
       try { if (navigator.vibrate) navigator.vibrate([350, 120, 350, 120, 600]); } catch (e) {}
       try {
-        if ("Notification" in window && Notification.permission === "granted") {
+        // Notificarea locală doar dacă nu e activă una de pe server și aplicația nu e în prim-plan (altfel ar fi dublură)
+        const pushActive = typeof window.__titanPushActive === "function" && window.__titanPushActive();
+        if (!pushActive && document.visibilityState === "hidden" && "Notification" in window && Notification.permission === "granted") {
           const title = "TITANLIFT — Pauza s-a terminat";
           const opts = { body: "Urmează seria următoare. Hai la treabă!", tag: "titan-rest-done", renotify: true, vibrate: [350, 120, 350, 120, 600], icon: "icons/icon-192.png" };
           if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
@@ -3353,12 +3357,13 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
       if (state.restEndTime) {
         const rem = getLiveRestRemainingSeconds();
         if (rem <= 0 && !state.restCompleted) {
+          const lateSec = Math.max(0, (Date.now() - state.restEndTime) / 1000);
           state.restCompleted = true;
           state.restEndTime = null;
           safeSetItem(STORAGE_KEYS.REST_COMPLETED, "true");
           safeRemoveItem(STORAGE_KEYS.REST_END_TIME);
-          if (!state.isRestMuted) playTimerFinishBeep(false);
-          fireRestFinishAlerts();
+          if (!state.isRestMuted && lateSec <= 8) playTimerFinishBeep(false);
+          fireRestFinishAlerts(lateSec);
           showToast(state.isRestMuted ? "00:00 — Pauza s-a încheiat (Mute)." : "00:00 — Pauza s-a încheiat! Urmează seria următoare.");
           if (rClock) {
             rClock.textContent = "00:00";

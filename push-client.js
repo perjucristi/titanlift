@@ -54,18 +54,33 @@ const firebaseConfig = {
 
   async function cancelPending() {
     const id = pendingId; pendingId = null;
+    clearTimeout(visibleCancelTimer);
     if (id) await post("cancelRestPush", { id });
   }
 
+  // O singură notificare: reprogramările rapide (ex. două apeluri la bifare) se contopesc, iar ultima cerere câștigă.
+  let seq = 0;
+  let visibleCancelTimer = null;
   async function schedule(seconds) {
-    await cancelPending();
+    const mine = ++seq;
+    const oldId = pendingId; pendingId = null;      // marcăm imediat: orice notificare programată înainte devine veche
+    clearTimeout(visibleCancelTimer);
+    if (oldId) post("cancelRestPush", { id: oldId });
     const token = await getPushToken();
-    if (!token) return;
-    const id = clientId + "-" + Date.now().toString(36);
+    if (!token || mine !== seq) return;              // între timp a venit o cerere mai nouă
+    const id = clientId + "-" + Date.now().toString(36) + "-" + mine;
     pendingId = id;
     const res = await post("scheduleRestPush", { token, id, delaySeconds: Math.max(1, Math.round(seconds)) });
-    if (!res) pendingId = null;
+    if (mine !== seq) { post("cancelRestPush", { id }); return; } // am fost înlocuit cât timp se programa
+    if (!res) { pendingId = null; return; }
+    // Dacă aplicația e deschisă și vizibilă când se termină pauza, sunetul/vibrația locale sunt de ajuns: anulăm push-ul cu 3 secunde înainte.
+    if (seconds > 6) {
+      visibleCancelTimer = setTimeout(() => {
+        if (document.visibilityState === "visible" && pendingId === id) { pendingId = null; post("cancelRestPush", { id }); }
+      }, (seconds - 3) * 1000);
+    }
   }
+  window.__titanPushActive = () => pendingId !== null;
 
   function wrap(name, fn) {
     const orig = window[name];
