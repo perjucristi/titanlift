@@ -3268,7 +3268,7 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
       try { if (navigator.vibrate) navigator.vibrate([350, 120, 350, 120, 600]); } catch (e) {}
       try {
         // Notificarea locală doar dacă nu e activă una de pe server și aplicația nu e în prim-plan (altfel ar fi dublură)
-        const pushActive = typeof window.__titanPushActive === "function" && window.__titanPushActive();
+        const pushActive = !!(window.TITAN_PUSH_CONFIG && window.TITAN_PUSH_CONFIG.functionsBaseUrl); // cu push configurat, notificarea vine doar de la server
         if (!pushActive && document.visibilityState === "hidden" && "Notification" in window && Notification.permission === "granted") {
           const title = "TITANLIFT — Pauza s-a terminat";
           const opts = { body: "Urmează seria următoare. Hai la treabă!", tag: "titan-rest-done", renotify: true, vibrate: [350, 120, 350, 120, 600], icon: "icons/icon-192.png" };

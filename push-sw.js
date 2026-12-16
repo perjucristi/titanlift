@@ -15,7 +15,15 @@ self.addEventListener("push", (event) => {
     vibrate: [350, 120, 350, 120, 600],
     data: { url: "./" }
   };
-  event.waitUntil(self.registration.showNotification(title, options));
+  // Gardă anti-dublură: dacă există deja o notificare cu acest tag afișată în ultimele 30 s, nu o mai repetăm
+  event.waitUntil((async () => {
+    try {
+      const existing = await self.registration.getNotifications({ tag: options.tag });
+      if (existing.some((n) => n.data && n.data.t && Date.now() - n.data.t < 30000)) return;
+    } catch (e) {}
+    options.data.t = Date.now();
+    await self.registration.showNotification(title, options);
+  })());
 });
 
 self.addEventListener("notificationclick", (event) => {

@@ -29,8 +29,7 @@ const firebaseConfig = {
   })();
 
   let tokenPromise = null;
-  let pendingId = null;
-
+  
   async function getPushToken() {
     if (Notification.permission !== "granted") return null;
     if (!tokenPromise) {
@@ -52,35 +51,35 @@ const firebaseConfig = {
     }).then((r) => (r.ok ? r.json().catch(() => ({})) : null)).catch(() => null);
   }
 
+  // Serverul ține doar ultima programare per dispozitiv (clientId): oricâte apeluri ar veni, se trimite o singură notificare.
+  let active = false;
+  let visibleCancelTimer = null;
+  let seq = 0;
   async function cancelPending() {
-    const id = pendingId; pendingId = null;
+    const was = active; active = false;
     clearTimeout(visibleCancelTimer);
-    if (id) await post("cancelRestPush", { id });
+    ++seq;
+    if (was) await post("cancelRestPush", { clientId });
   }
 
-  // O singură notificare: reprogramările rapide (ex. două apeluri la bifare) se contopesc, iar ultima cerere câștigă.
-  let seq = 0;
-  let visibleCancelTimer = null;
   async function schedule(seconds) {
     const mine = ++seq;
-    const oldId = pendingId; pendingId = null;      // marcăm imediat: orice notificare programată înainte devine veche
     clearTimeout(visibleCancelTimer);
-    if (oldId) post("cancelRestPush", { id: oldId });
+    active = true; // orice programare nouă o înlocuiește pe cea veche pe server (versiune)
     const token = await getPushToken();
-    if (!token || mine !== seq) return;              // între timp a venit o cerere mai nouă
-    const id = clientId + "-" + Date.now().toString(36) + "-" + mine;
-    pendingId = id;
-    const res = await post("scheduleRestPush", { token, id, delaySeconds: Math.max(1, Math.round(seconds)) });
-    if (mine !== seq) { post("cancelRestPush", { id }); return; } // am fost înlocuit cât timp se programa
-    if (!res) { pendingId = null; return; }
-    // Dacă aplicația e deschisă și vizibilă când se termină pauza, sunetul/vibrația locale sunt de ajuns: anulăm push-ul cu 3 secunde înainte.
+    if (!token) { if (mine === seq) active = false; return; }
+    if (mine !== seq) return;                    // a venit o cerere mai nouă; ea se ocupă
+    const res = await post("scheduleRestPush", { token, clientId, delaySeconds: Math.max(1, Math.round(seconds)) });
+    if (mine !== seq) return;
+    if (!res) { active = false; return; }
+    // Aplicație deschisă și vizibilă la sfârșitul pauzei: sunetul/vibrația locale ajung, anulăm push-ul cu 3 secunde înainte.
     if (seconds > 6) {
       visibleCancelTimer = setTimeout(() => {
-        if (document.visibilityState === "visible" && pendingId === id) { pendingId = null; post("cancelRestPush", { id }); }
+        if (document.visibilityState === "visible" && active && mine === seq) { active = false; post("cancelRestPush", { clientId }); }
       }, (seconds - 3) * 1000);
     }
   }
-  window.__titanPushActive = () => pendingId !== null;
+  window.__titanPushActive = () => active;
 
   function wrap(name, fn) {
     const orig = window[name];
