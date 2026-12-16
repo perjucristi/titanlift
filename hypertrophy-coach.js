@@ -845,7 +845,7 @@
 
     box.innerHTML = `
       <div class="thc-prog-head">
-        <span class="thc-prog-title">📈 Progresie (${series.length} sesiuni)</span>
+        <span class="thc-prog-title">Progresie · ${series.length} sesiuni</span>
         <span class="thc-delta-pill ${deltaCls}">${esc(deltaText)}</span>
       </div>
 
@@ -864,14 +864,14 @@
 
       <div class="thc-prog-readout">
         <span>${esc(activeC.pt.dateLabel)} • <strong>${esc(activeC.pt.bestSetText)}</strong></span>
-        <strong style="color:#FF4D00;">${formatNum(activeC.val)} ${unit} <span style="font-weight:500;color:#8E8E93;font-size:10px;">${esc(metricLabel)}</span></strong>
+        <strong style="color:#F5F5F7;">${formatNum(activeC.val)} ${unit} <span style="font-weight:500;color:#8E8E93;font-size:10px;">${esc(metricLabel)}</span></strong>
       </div>
 
       <svg class="thc-chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafic progresie exercițiu">
         <defs>
           <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#FF4D00" stop-opacity="0.34" />
-            <stop offset="100%" stop-color="#FF4D00" stop-opacity="0.01" />
+            <stop offset="0%" style="stop-color:var(--sk-accent,#C8F031)" stop-opacity="0.10" />
+            <stop offset="100%" style="stop-color:var(--sk-accent,#C8F031)" stop-opacity="0" />
           </linearGradient>
         </defs>
 
@@ -889,12 +889,11 @@
         <path d="${areaPath}" fill="url(#${gradId})" />
 
         <!-- Linia neon portocalie -->
-        <polyline points="${linePoints}" fill="none" stroke="#FF4D00" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
-          style="filter:drop-shadow(0 0 5px rgba(255,77,0,0.65));" />
+        <polyline points="${linePoints}" fill="none" style="stroke:var(--sk-accent,#C8F031)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
 
         <!-- Linie ghidaj verticală pe punctul selectat -->
         <line x1="${activeC.x.toFixed(1)}" y1="${activeC.y.toFixed(1)}" x2="${activeC.x.toFixed(1)}" y2="${padT + plotH}"
-          stroke="rgba(255,77,0,0.45)" stroke-width="1" stroke-dasharray="2 2" />
+          stroke="rgba(255,255,255,0.25)" stroke-width="1" stroke-dasharray="2 2" />
 
         <!-- Puncte interactive -->
         ${coords
@@ -904,8 +903,7 @@
               <g class="thc-dot-hit" data-thc-pt="${c.i}">
                 <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="13" fill="transparent" />
                 <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="${isSel ? 5.2 : 3.4}"
-                  fill="${isSel ? "#FFFFFF" : "#FF4D00"}"
-                  stroke="${isSel ? "#FF4D00" : "#141419"}"
+                  style="fill:${isSel ? "#FFFFFF" : "var(--sk-accent,#C8F031)"};stroke:${isSel ? "var(--sk-accent,#C8F031)" : "#141416"}"
                   stroke-width="${isSel ? 2.4 : 1.5}" />
               </g>
             `;

@@ -3754,7 +3754,7 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
                     Menținere
                   </button>
                   <button type="button" onclick="startNewWorkout()" class="btn-primary min-h-[42px]">
-                    ${state.activeExercises.length > 0 ? "Continuă" : "Start"}
+                    ${state.activeExercises.length > 0 ? "Continuă" : "Începe antrenament"}
                   </button>
                 </div>
               </div>
@@ -4627,6 +4627,9 @@ body:has(#modal-root > div) #titan-floating-bar { display: none !important; }
                     <button type="button" onclick="openModal('pwaKit')" class="btn-secondary flex-1">
                       <i data-lucide="smartphone" class="w-4 h-4 text-[#FF4D00]"></i>
                       Instalare Telefon (PWA)
+                    </button>
+                    <button type="button" onclick="openTitanGuide()" class="btn-secondary">
+                      Ghid rapid
                     </button>
                     <button type="button" onclick="loadDemoData()" class="btn-secondary">
                       <i data-lucide="sparkles" class="w-4 h-4 text-[#8E8E93]"></i>
@@ -8692,6 +8695,7 @@ function isGenericDefaultWorkoutName(rawName) {
   <script src="./titan-gpu.js"></script>
   <script src="./titan-wasm.js"></script>
   <script src="./motion.js"></script>
+  <script src="./onboarding.js"></script>
   <script type="module" src="./anatomy-3d.js"></script>
   <script type="module" src="./cloud.js"></script>
   

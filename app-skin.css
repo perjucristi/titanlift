@@ -558,3 +558,17 @@ html body .set-check-pop { animation: setPop .42s cubic-bezier(.34,1.56,.64,1) b
 @keyframes setPop { 0% { transform: scale(.7); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { html body .set-row-completed.set-just-done::after, html body .set-check-pop { animation: none !important; } }
 html.nomotion .set-row-completed.set-just-done::after, html.nomotion .set-check-pop { animation: none !important; }
+/* v10 — grafic progresie (hypertrophy-coach.js): plat, accent volt */
+html body .thc-prog-box:not(#_) { background: transparent !important; border: 0 !important; padding: 12px 0 0 !important; border-top: 1px solid var(--sk-hair) !important; border-radius: 0 !important; box-shadow: none !important; }
+html body .thc-prog-title:not(#_) { color: var(--sk-t1) !important; font-weight: 700 !important; font-size: 13px !important; text-transform: none !important; letter-spacing: 0 !important; }
+html body .thc-delta-pill:not(#_) { background: transparent !important; border: 0 !important; padding: 0 !important; color: var(--sk-t2) !important; font-weight: 600 !important; font-variant-numeric: tabular-nums; }
+html body .thc-delta-up:not(#_) { color: var(--sk-accent) !important; }
+html body .thc-prog-readout:not(#_) { background: var(--sk-s2) !important; border: 0 !important; border-radius: 12px !important; }
+html body .best-set-modal-box:not(#_) { background: var(--sk-s2) !important; border: 0 !important; box-shadow: none !important; background-image: none !important; border-radius: 14px !important; }
+html body .best-set-1rm-pill strong:not(#_) { color: var(--sk-t1) !important; }
+html body .best-set-modal-title svg { display: none !important; }
+html body .best-set-modal-title:not(#_) { color: var(--sk-t2) !important; text-transform: none !important; letter-spacing: 0 !important; font-weight: 500 !important; font-size: 13px !important; }
+html body .submuscle-badge:not(#_) { background: transparent !important; border: 0 !important; padding: 0 !important; color: var(--sk-t2) !important; box-shadow: none !important; }
+html body .submuscle-badge svg, html body .submuscle-badge i { display: none !important; }
+html body .submuscle-badge * { color: var(--sk-t2) !important; font-weight: 500 !important; }
+html body #modal-root .alt-title span, html body #modal-root [class*="alt-"] [style*="FF4D00"] { color: var(--sk-t1) !important; }
