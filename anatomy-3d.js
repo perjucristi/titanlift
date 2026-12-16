@@ -7,6 +7,8 @@
 (function () {
   "use strict";
   if (/[?&]no3d(=|&|$)/.test(location.search)) return; // diagnostic: adaugă ?no3d=1 la adresă
+  // Scannerul rămâne doar 2D (cerut de utilizator: se vede mai clar). Pentru a reactiva 3D: ?anatomy3d=1
+  if (!/[?&]anatomy3d=1(&|$)/.test(location.search)) return;
 
   const THREE_URL = "https://cdn.jsdelivr.net/npm/three@0.160.0/+esm";
   const BODY_URL = "./body-builder.js";
@@ -23,6 +25,9 @@
   const BASE_COLOR = "#16161b";
   const DEFAULT_FILL = "#2A3347";
 
+  const MODE_KEY = "titan_anatomy_mode"; // "2d" | "3d" (cheie nouă, nu atinge datele existente)
+  const wants2D = () => { try { return localStorage.getItem(MODE_KEY) === "2d"; } catch (_) { return false; } };
+  const setMode = (m) => { try { localStorage.setItem(MODE_KEY, m); } catch (_) {} };
   let T = null;            // modulul three
   let st = null;           // starea persistentă (renderer, scenă, model)
   let loading = null;      // promisiunea de inițializare
@@ -38,6 +43,9 @@
       .anatomy-card.anatomy-3d-on .anatomy-3d-host{display:block}
       .anatomy-card.anatomy-3d-on .anatomy-figure-wrap{display:none!important}
       .anatomy-3d-host canvas{display:block;width:100%;height:100%;outline:none}
+      .anatomy-mode-btn{position:absolute;top:8px;right:8px;z-index:3;border:0;border-radius:10px;padding:7px 12px;min-height:34px;
+        background:rgba(30,30,34,.92);color:#F5F5F7;font:600 12px/1 system-ui,-apple-system,sans-serif;cursor:pointer;touch-action:manipulation}
+      .anatomy-mode-btn-2d{position:static;display:block;margin:0 0 8px auto}
       .anatomy-3d-hint{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:11px;
         color:#8E8E93;pointer-events:none;letter-spacing:.02em}
       @media (min-width:700px){.anatomy-3d-host{height:420px}}
@@ -59,16 +67,19 @@
         camera.position.set(0, 0.95, 4.6);
         camera.lookAt(0, 0.9, 0);
 
-        scene.add(new T.HemisphereLight(0xdfe6ff, 0x15151a, 1.05));
-        const key = new T.DirectionalLight(0xffffff, 2.2); key.position.set(2.5, 4, 4); scene.add(key);
-        const rim = new T.DirectionalLight(0xff6a2a, 1.1); rim.position.set(-3, 2, -3); scene.add(rim);
+        // lumină puternică și uniformă: față + spate se văd clar
+        scene.add(new T.HemisphereLight(0xffffff, 0x4a4f60, 2.3));
+        const key = new T.DirectionalLight(0xffffff, 3.4); key.position.set(2.5, 4, 4); scene.add(key);
+        const fill = new T.DirectionalLight(0xffffff, 1.9); fill.position.set(-3, 1.5, 4); scene.add(fill);
+        const back = new T.DirectionalLight(0xffffff, 2.2); back.position.set(0, 2.5, -4.5); scene.add(back);
+        const rim = new T.DirectionalLight(0xff6a2a, 0.9); rim.position.set(-3, 2, -3); scene.add(rim);
 
         const mats = {};
         GROUP_NAMES.forEach((g) => {
           mats[g] = new T.MeshStandardMaterial({ color: new T.Color(DEFAULT_FILL), roughness: 0.5, metalness: 0.15, emissive: new T.Color(0x000000) });
           mats[g].userData.group = g;
         });
-        const base = new T.MeshStandardMaterial({ color: new T.Color(0x3b4152), roughness: 0.6, metalness: 0.08 });
+        const base = new T.MeshStandardMaterial({ color: new T.Color(0x5a6178), roughness: 0.7, metalness: 0.08 });
         const baseDark = new T.MeshStandardMaterial({ color: new T.Color(0x1b1c23), roughness: 0.8, metalness: 0.05 });
         const matFor = (...zones) => { const g = ZONE_GROUP[zones[0]]; return g ? mats[g] : base; };
 
@@ -244,7 +255,7 @@
       const col = new T.Color(colors[name] || DEFAULT_FILL);
       mat.color.copy(col);
       const isAct = name === active;
-      mat.emissive.copy(col).multiplyScalar(isAct ? 0.55 : 0.12);
+      mat.emissive.copy(col).multiplyScalar(isAct ? 0.6 : 0.26);
       mat.roughness = isAct ? 0.35 : 0.5;
     });
     s.active = active;
@@ -273,7 +284,19 @@
     host.className = "anatomy-3d-host";
     host.setAttribute("role", "img");
     host.setAttribute("aria-label", "Model anatomic 3D. Atinge o grupă musculară, trage ca să rotești.");
-    host.innerHTML = '<div class="anatomy-3d-hint">Trage ca să rotești • atinge un mușchi</div>';
+    host.innerHTML = '<div class="anatomy-3d-hint">Trage ca să rotești • atinge un mușchi</div><button type="button" class="anatomy-mode-btn">Vezi 2D</button>';
+    host.querySelector(".anatomy-mode-btn").addEventListener("click", (e) => {
+      e.stopPropagation(); setMode("2d");
+      const s0 = st;
+      if (s0 && s0.renderer) {
+        if (s0.raf) { cancelAnimationFrame(s0.raf); s0.raf = 0; }
+        if (s0.ro) { s0.ro.disconnect(); s0.ro = null; }
+        const r = s0.renderer; s0.renderer = null; s0.host = null;
+        try { r.domElement.remove(); r.dispose(); r.forceContextLoss(); } catch (_) {}
+      }
+      host.remove(); card.classList.remove("anatomy-3d-on"); card.__a3dWatch = false;
+      schedule();
+    });
     stage.parentNode.insertBefore(host, stage);
 
     const s = await init();
@@ -299,6 +322,20 @@
     if (failed) return;
     const card = document.querySelector(".anatomy-card");
     if (!card) { scheduleTeardown(); return; }
+    if (wants2D()) {
+      if (!card.querySelector(".anatomy-mode-btn-2d")) {
+        const stage2 = card.querySelector(".anatomy-stage");
+        if (stage2) {
+          const b = document.createElement("button");
+          b.type = "button"; b.className = "anatomy-mode-btn anatomy-mode-btn-2d"; b.textContent = "Vezi 3D";
+          b.addEventListener("click", () => { setMode("3d"); b.remove(); card.__a3dWatch = false; schedule(); });
+          injectCSS();
+          stage2.parentNode.insertBefore(b, stage2);
+        }
+      }
+      return;
+    }
+    if (card.querySelector(".anatomy-mode-btn-2d")) card.querySelector(".anatomy-mode-btn-2d").remove();
     if (card.querySelector(".anatomy-3d-host")) {
       // re-randare parțială (mod/selecție schimbate): doar actualizează culorile
       if (st && st.renderer && st.host && card.contains(st.host)) {
