@@ -150,4 +150,21 @@
     const open = !!(document.querySelector("#modal-root > div") || document.querySelector(".swap-modal-backdrop"));
     open ? bindTouch() : unbindTouch();
   };
+
+  // 4) Bifarea unei serii: pop pe buton + licărire scurtă a rândului (doar la bifare, nu la re-randări) --------
+  document.addEventListener("click", (e) => {
+    const btn = e.target && e.target.closest && e.target.closest('button[onclick*="toggleSetCompleted"]');
+    if (!btn) return;
+    const key = btn.getAttribute("onclick");
+    const wasDone = !!btn.closest(".set-row-completed");
+    if (wasDone || !key) return;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const nb = [...document.querySelectorAll('button[onclick*="toggleSetCompleted"]')].find((b) => b.getAttribute("onclick") === key);
+      const row = nb && nb.closest(".set-row-completed");
+      if (!row) return; // seria nu s-a bifat (ex. lipsesc kg/rep)
+      row.classList.add("set-just-done");
+      nb.classList.add("set-check-pop");
+      setTimeout(() => { row.classList.remove("set-just-done"); nb.classList.remove("set-check-pop"); }, 700);
+    }));
+  }, true);
 })();
