@@ -16,7 +16,7 @@ const firebaseConfig = {
 };
 
 (function () {
-  if (!cfg.vapidKey || !cfg.functionsBaseUrl) return; // oprit până la configurare
+  if (!cfg.functionsBaseUrl) return; // oprit până la configurare (vapidKey e opțională: Firebase folosește cheia implicită)
   if (!("serviceWorker" in navigator) || !("Notification" in window)) return;
 
   const base = cfg.functionsBaseUrl.replace(/\/+$/, "");
@@ -39,7 +39,7 @@ const firebaseConfig = {
         const app = initializeApp(firebaseConfig, "titan-push");
         const messaging = getMessaging(app);
         const reg = await navigator.serviceWorker.ready;
-        return getToken(messaging, { vapidKey: cfg.vapidKey, serviceWorkerRegistration: reg });
+        return getToken(messaging, cfg.vapidKey ? { vapidKey: cfg.vapidKey, serviceWorkerRegistration: reg } : { serviceWorkerRegistration: reg });
       })().catch((e) => { console.warn("[push] token indisponibil:", e && e.message); tokenPromise = null; return null; });
     }
     return tokenPromise;
