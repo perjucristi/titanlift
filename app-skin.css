@@ -589,11 +589,6 @@ html body #titan-victory-overlay .tvc-btn-done:not(#_) { background: var(--sk-s2
 html body #titan-victory-overlay .tvc-close-btn:not(#_) { background: var(--sk-s2) !important; border: 0 !important; color: var(--sk-t1) !important; }
 html body #titan-victory-overlay :is(.tvc-container, .tvc-hero)::before, html body #titan-victory-overlay :is(.tvc-container, .tvc-hero)::after { display: none !important; }
 
-/* v12 — butoane −2,5 / +2,5 lângă kilograme */
-html body .kg-step:not(#_) { flex: 0 0 auto; width: 30px; height: 42px; border: 0 !important; border-radius: 10px !important; background: var(--sk-s2) !important; color: var(--sk-t1) !important; font: 500 20px/1 -apple-system, system-ui, sans-serif; display: flex; align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-html body .kg-step:active { transform: scale(.94); background: #2A2A2F !important; }
-html body .kg-stepper .input-premium { min-width: 0; }
-
 /* v13 — finisaje: resturi portocalii -> accent volt sau gri neutru */
 html body .tsui-ico-orange:not(#_), html body .tsui-ico-amber:not(#_) { color: var(--sk-t2) !important; stroke: currentColor !important; }
 html body .smart-prop-start-btn:not(#_) { background: #fff !important; color: #000 !important; border: 0 !important; box-shadow: none !important; }
